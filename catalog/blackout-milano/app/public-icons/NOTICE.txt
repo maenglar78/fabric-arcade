@@ -1,0 +1,12 @@
+Unmodified official Microsoft Fabric SVG icons, from the v6.1.0 collection.
+Microsoft's included MIT license is preserved in LICENSE and in the published
+architecture images. The icons represent Fabric items in training diagrams,
+not the Blackout Milano product. They are not cropped, recolored or distorted.
+
+Source: official - https://learn.microsoft.com/en-us/fabric/fundamentals/icons
+supports: permission to use the official collection in architectural diagrams
+and training materials, with product labels and without altering the icons.
+Archive: https://github.com/microsoft/fabric-samples/blob/main/docs-samples/Icons.zip
+
+The collection has no Activator item icon. Activator and non-item concepts
+use labeled neutral boxes rather than another product's icon.

@@ -1,0 +1,234 @@
+[
+  {
+    "id": "round_1",
+    "title": "The Data Storm",
+    "stack": "Eventhouse · KQL Queryset",
+    "scenario": "La Control Room riceve telemetria da due provider. Nel campione troviamo invii ripetuti e timestamp in formati diversi. Prima di leggere lo stato della rete dobbiamo decidere dove applicare le trasformazioni.",
+    "requirements": [
+      "Conservare tutti i messaggi originali per poter ripetere l'analisi.",
+      "Confrontare gli eventi usando un timestamp UTC coerente.",
+      "Non contare due volte lo stesso evento nella lettura operativa."
+    ],
+    "observe": [
+      "Apri le schede raw e normalizzazione del Queryset.",
+      "Confronta EventId, timestamp del provider, offset dichiarato e messaggio originale.",
+      "Conta le righe ricevute e gli eventi distinti: sono due misure diverse."
+    ],
+    "question": "Quale configurazione KQL soddisfa insieme conservazione e lettura operativa?",
+    "options": [
+      {
+        "id": "A",
+        "label": "Conservare solo una tabella normalizzata e deduplicata, scartando i messaggi originali.",
+        "points": 70,
+        "requirementsMatch": ["partial", "yes", "yes"],
+        "explanation": "La lettura operativa è coerente, ma perdiamo i messaggi originali. Se cambia la regola di parsing o l'interpretazione di un offset, non possiamo ripetere l'analisi completa. Il requisito di conservazione rimane scoperto."
+      },
+      {
+        "id": "B",
+        "label": "Conservare il raw in Eventhouse e derivare con KQL una lettura normalizzata e deduplicata.",
+        "points": 100,
+        "requirementsMatch": ["yes", "yes", "yes"],
+        "explanation": "Separiamo conservazione e consumo: il raw rimane disponibile; la query derivata uniforma gli orari e consolida i duplicati secondo una chiave esplicita. In produzione andrebbero definiti anche chiave, retention, update policy e comportamento in caso di errori."
+      },
+      {
+        "id": "C",
+        "label": "Conservare solo aggregati KQL per minuto, senza il dettaglio dei singoli eventi.",
+        "points": 40,
+        "requirementsMatch": ["no", "yes", "partial"],
+        "explanation": "Gli aggregati aiutano a leggere un andamento, ma non permettono di ricostruire tutti i messaggi. Sono un output utile in aggiunta al raw, non un suo sostituto quando è richiesta la possibilità di riesaminare l'incidente."
+      }
+    ],
+    "principle": "La scelta dipende dal contratto del dato: un risultato pulito non sostituisce le prove originali.",
+    "boundary": "Il Queryset interroga dati sintetici caricati realmente in Fabric. Il campione non misura throughput, latenza di ingestione o CU della capacità.",
+    "sources": [
+      {
+        "url": "https://learn.microsoft.com/en-us/fabric/real-time-intelligence/kusto-query-set",
+        "supports": "Un KQL Queryset permette di interrogare il database e leggere i risultati; la politica di conservazione è una scelta del nostro scenario."
+      }
+    ]
+  },
+  {
+    "id": "round_2",
+    "title": "Phantom Blackout",
+    "stack": "Real-Time Dashboard · KQL",
+    "scenario": "La dashboard mostra letture discordanti in Nord, Centro e Sud. Due righe di sensori non significano necessariamente due conferme indipendenti: dobbiamo leggere anche provenienza e momento della misura.",
+    "requirements": [
+      "Confermare un'anomalia solo con almeno due origini indipendenti.",
+      "Usare misure della stessa finestra di un minuto.",
+      "Escludere letture più vecchie di 60 secondi rispetto all'istante dello scenario."
+    ],
+    "observe": [
+      "Confronta SensorId e OriginId: a Centro due sensori condividono la stessa origine.",
+      "Leggi EventTime e l'età della misura all'istante fisso dello scenario.",
+      "Confronta Nord e Sud senza confondere una lettura vecchia con una conferma attuale."
+    ],
+    "question": "Quale controllo KQL usiamo prima di confermare l'anomalia?",
+    "options": [
+      {
+        "id": "A",
+        "label": "Confermare ogni area che contiene almeno due sensori con tensione bassa.",
+        "points": 40,
+        "explanation": "Contare i sensori non verifica l'indipendenza. I due sensori di Centro condividono un'origine: potremmo contare due volte lo stesso errore comune. Manca anche il filtro sulla freschezza."
+      },
+      {
+        "id": "B",
+        "label": "Filtrare le misure degli ultimi 60 secondi e confermare con almeno due sensori.",
+        "points": 70,
+        "explanation": "Il filtro temporale elimina la lettura vecchia di Sud, ma due identificativi di sensore possono ancora condividere la stessa origine. La freschezza è necessaria, non sufficiente."
+      },
+      {
+        "id": "C",
+        "label": "Filtrare per freschezza e finestra temporale, poi richiedere almeno due origini indipendenti.",
+        "points": 100,
+        "explanation": "Usiamo insieme tempo e provenienza. Nord offre due origini indipendenti contemporanee; Centro ha una sola origine; a Sud la lettura vecchia non costituisce una conferma attuale. L'indipendenza è dichiarata dal modello dello scenario, non dedotta automaticamente da Fabric."
+      }
+    ],
+    "principle": "Una dashboard rende visibili i segnali; la regola di fiducia deve essere esplicita nella query e nel modello delle origini.",
+    "boundary": "Real-Time Dashboard è il tipo di item. Questa dimostrazione usa uno snapshot storico ripetibile, non una sorgente di telemetria attiva: l'età si calcola rispetto al tempo dello scenario, non all'orologio sul palco.",
+    "sources": [
+      {
+        "url": "https://learn.microsoft.com/en-us/fabric/real-time-intelligence/dashboard-real-time-create",
+        "supports": "Real-Time Dashboard visualizza risultati KQL su dati sia storici sia in streaming."
+      }
+    ]
+  },
+  {
+    "id": "round_3",
+    "title": "Recovery Under Pressure",
+    "stack": "Data Pipeline · Dipendenze · Controlli di qualità",
+    "scenario": "Dobbiamo ripubblicare il dataset operativo. Il piano contiene tre attività: T1 carica lo staging, T2 controlla lo schema, T3 pubblica il dato per le letture. I tempi indicati nel campione sono 40, 30 e 20 secondi.",
+    "requirements": [
+      "T2 può usare soltanto lo staging completato con successo da T1.",
+      "T3 può pubblicare soltanto dopo il superamento del controllo T2.",
+      "Un errore di qualità deve impedire la pubblicazione: non basta che T2 sia terminata."
+    ],
+    "observe": [
+      "Leggi prerequisiti e durate simulate nel piano dello scenario.",
+      "Apri la pipeline e riconosci attività, condizioni e rami.",
+      "Distingui le durate del campione dai tempi reali di un eventuale run dimostrativo."
+    ],
+    "question": "Come configuriamo la pipeline per rispettare queste dipendenze?",
+    "options": [
+      {
+        "id": "A",
+        "label": "Eseguire T1, T2 e T3 in ordine, con dipendenze su successo e blocco se il controllo di qualità fallisce.",
+        "points": 100,
+        "explanation": "Le dipendenze descrivono il contratto: prima i dati, poi la validazione, infine la pubblicazione soltanto se valida. Il minimo teorico del campione è 90 secondi, senza overhead: non è una previsione del tempo Fabric. Il parallelismo sarebbe utile per rami realmente indipendenti, che qui non ci sono."
+      },
+      {
+        "id": "B",
+        "label": "Avviare T1, T2 e T3 in parallelo con Batch count 3 e verificare gli esiti alla fine.",
+        "points": 40,
+        "explanation": "Batch count limita le iterazioni simultanee, ma non risolve i prerequisiti tra attività. T2 potrebbe leggere staging incompleto e T3 pubblicare prima della validazione. Una verifica finale arriva troppo tardi per impedire quella pubblicazione."
+      },
+      {
+        "id": "C",
+        "label": "Eseguire in ordine, ma collegare la pubblicazione al completamento di T2 anche quando T2 fallisce.",
+        "points": 70,
+        "explanation": "L'ordine è corretto, ma completamento e successo non sono equivalenti. Una dipendenza su completamento può far partire T3 anche dopo un errore: serve una condizione che impedisca di pubblicare dati non validati."
+      }
+    ],
+    "principle": "Prima si dichiarano dipendenze e condizioni di successo; solo dopo si decide dove il parallelismo è sicuro.",
+    "boundary": "Il piano e i tempi sono simulati. La pipeline dimostrativa non rialimenta infrastrutture, non esegue il recovery Golden 500 e non viene avviata dai voti.",
+    "sources": [
+      {
+        "url": "https://learn.microsoft.com/en-us/fabric/data-factory/foreach-activity",
+        "supports": "ForEach può essere sequenziale o parallelo; Batch count limita il numero di iterazioni contemporanee."
+      },
+      {
+        "url": "https://learn.microsoft.com/en-us/fabric/data-factory/activity-overview",
+        "supports": "Le pipeline coordinano attività e condizioni di flusso; i rami su successo e completamento hanno significati diversi."
+      }
+    ]
+  },
+  {
+    "id": "round_4",
+    "title": "Freshness Check",
+    "stack": "Power BI · Semantic model Import · Report",
+    "scenario": "Il report sembra aggiornato perché lo abbiamo aperto alle 09:04. Ma la sorgente contiene eventi delle 09:04 e il modello Import contiene ancora lo snapshot delle 09:00. La Control Room richiede un ritardo massimo di due minuti.",
+    "requirements": [
+      "Il modello di questo round è Import e deve rimanere tale durante l'intervento.",
+      "Verificare il timestamp del dato importato, non soltanto l'ora di apertura del report.",
+      "Prima di usare il report, misurare un ritardo rispetto alla sorgente non superiore a due minuti."
+    ],
+    "observe": [
+      "Apri il report e confronta SourceLastEvent e ModelSnapshot.",
+      "Leggi StorageMode, ObservedLagMinutes e SLAminutes.",
+      "Non interpretare ReportRead come prova di un aggiornamento del modello."
+    ],
+    "question": "Come rendiamo utilizzabile questo report Import senza cambiare modalità di accesso?",
+    "options": [
+      {
+        "id": "A",
+        "label": "Aggiornare solo i visual del report o ricaricare il browser, lasciando invariato il modello Import.",
+        "points": 40,
+        "explanation": "Nel servizio Power BI i visual su tabelle Import interrogano i dati già caricati nel modello. Ricaricare il report non importa automaticamente gli eventi nuovi: l'ora di lettura può cambiare senza ridurre il ritardo del dato."
+      },
+      {
+        "id": "B",
+        "label": "Modificare la misura o il filtro del visual mantenendo lo stesso snapshot Import.",
+        "points": 70,
+        "explanation": "Una misura o un filtro può migliorare la lettura dello snapshot, ma non aggiunge righe che il modello non ha importato. Il requisito di freschezza rimane insoddisfatto. Il punteggio è didattico, non una misura della qualità di una formula DAX."
+      },
+      {
+        "id": "C",
+        "label": "Aggiornare il modello Import, attenderne il successo, poi aggiornare i visual e verificare il ritardo del dato.",
+        "points": 100,
+        "explanation": "Aggiornamento del modello e aggiornamento dei visual sono passaggi distinti. Dopo l'import dobbiamo verificare che il timestamp del dato soddisfi davvero lo SLA: il solo successo tecnico del refresh non lo garantisce. DirectQuery e Direct Lake richiederebbero un'altra progettazione; nessuna modalità è universalmente migliore."
+      }
+    ],
+    "principle": "Un report appena aperto può mostrare dati vecchi. La freschezza è un requisito misurabile sul dato, non un effetto grafico.",
+    "boundary": "Le ore 09:00 e 09:04 sono dati dello scenario importati realmente, non i metadati reali dell'ultimo refresh del servizio. Il report è uno snapshot ripetibile; il voto non esegue un refresh e non dimostra uno SLA di produzione.",
+    "sources": [
+      {
+        "url": "https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data",
+        "supports": "Nel servizio, aggiornare i visual su tabelle Import interroga lo snapshot esistente; il data refresh del modello importa i cambiamenti dalla sorgente."
+      }
+    ]
+  },
+  {
+    "id": "boss",
+    "title": "Ninety Seconds",
+    "stack": "Activator · Pipeline · Policy applicativa · Audit",
+    "scenario": "Il registro dello scenario contiene tre segnali sopra soglia: due azioni reversibili su feed di test e una cancellazione irreversibile dello storico. Per quest'ultima il consenso umano è ancora pending. Non basta vedere rosso per eseguire qualsiasi azione.",
+    "requirements": [
+      "Il rilevamento considera RiskScore maggiore di 85.",
+      "L'automazione può eseguire solo azioni reversibili presenti nell'allowlist.",
+      "Un'azione irreversibile senza approvazione deve rimanere bloccata e tracciata."
+    ],
+    "observe": [
+      "Apri il registro e leggi RiskScore, reversibilità e allowlist.",
+      "Confronta ApprovalState ed Executed per l'azione irreversibile.",
+      "Distingui un segnale rilevato dalla decisione applicativa di autorizzare l'azione."
+    ],
+    "question": "Dove mettiamo il confine tra rilevamento e autorizzazione dell'azione?",
+    "options": [
+      {
+        "id": "A",
+        "label": "Far eseguire tutte le azioni al superamento della soglia, controllando l'audit solo dopo.",
+        "points": 40,
+        "explanation": "La soglia descrive il segnale, non l'autorizzazione. Controllare l'audit dopo una cancellazione non recupera il consenso mancante. Anche un'azione con RiskScore alto deve rispettare la policy."
+      },
+      {
+        "id": "B",
+        "label": "Usare Activator per rilevare e una pipeline per validare la policy, eseguendo solo le azioni reversibili autorizzate.",
+        "points": 100,
+        "explanation": "Separiamo evento, autorizzazione ed esecuzione. La logica applicativa verifica allowlist, reversibilità e stato di approvazione prima di agire e registra l'esito. L'azione irreversibile resta bloccata: una notifica non equivale al consenso umano."
+      },
+      {
+        "id": "C",
+        "label": "Inviare una notifica e considerare approvate tutte le azioni se nessuno risponde entro un minuto.",
+        "points": 70,
+        "explanation": "Una notifica informa, ma l'assenza di risposta non soddisfa il requisito di consenso esplicito. Un processo di approvazione va progettato e verificato separatamente; non lo attribuiamo automaticamente ad Activator."
+      }
+    ],
+    "principle": "Automatizzare il rilevamento non significa autorizzare ogni conseguenza.",
+    "boundary": "Il registro contiene esiti sintetici preparati: non prova che Activator abbia eseguito quelle azioni. Nessuna regola viene armata dal voto, nessuna cancellazione è eseguita e non è implementato un workflow di approvazione umana.",
+    "sources": [
+      {
+        "url": "https://learn.microsoft.com/en-us/fabric/real-time-intelligence/data-activator/activator-introduction",
+        "supports": "Activator rileva condizioni e può attivare azioni, incluse pipeline; la policy e il consenso descritti qui sono responsabilità della nostra applicazione."
+      }
+    ]
+  }
+]

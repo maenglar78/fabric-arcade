@@ -1,0 +1,336 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Bridged tokens — kept in `@theme static` so the CSS vars are always
+   emitted, not tree-shaken when no Tailwind utility consumes them.
+   Required because <VegaVisual> and <DataGrid> read these at runtime via
+   `useCssTheme()` and project them into a JS theme object (Vega's SVG output
+   cannot resolve `var()` references). */
+@theme static {
+  --color-brand: #087c6c;
+  --color-brand-foreground: #087c6c;
+  --color-hover: #f5f5f5; /* row/cell hover surface in DataGrid + visuals */
+}
+
+@theme {
+  /* Color tokens — light theme
+     Usage: bg-*, text-*, border-* (e.g. bg-primary text-primary-foreground)
+     Each token has a -foreground pair for text on that surface. */
+  --color-background: #f0f3f1;
+  --color-foreground: #172a29;
+
+  --color-card: #ffffff; /* card surfaces */
+  --color-card-foreground: #242424;
+
+  --color-popover: #ffffff; /* popover/dropdown surfaces */
+  --color-popover-foreground: #242424;
+
+  --color-primary: #087c6c;
+  --color-primary-foreground: #ffffff;
+
+  --color-secondary: #fafafa; /* secondary actions */
+  --color-secondary-foreground: #242424;
+
+  --color-muted: #f0f0f0; /* subtle backgrounds */
+  --color-muted-foreground: #616161; /* subdued text */
+
+  --color-accent: #f5f5f5; /* accent highlights */
+  --color-accent-foreground: #242424;
+
+  --color-destructive: #c50f1f; /* errors & destructive actions */
+  --color-destructive-foreground: #ffffff;
+
+  --color-border: #e0e0e0; /* default border */
+  --color-input: #e0e0e0; /* input field borders */
+  --color-ring: #087c6c;
+  --spacing-stage: 1360px;
+  --spacing-chart: 380px;
+  --spacing-diagram: 1120px;
+  --spacing-mission-copy: 46rem;
+  --spacing-mission-scene: 21rem;
+  --spacing-monitor-scene: 24rem;
+  --spacing-scene-caption: 7rem;
+
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-4xl: 24px;
+  --radius-5xl: 32px;
+  --radius-6xl: 40px;
+  --radius-full: 9999px;
+  --radius: 6px;
+
+  /* Spacing — 4px grid; use only these tokens, no interpolation. *-nudge = base − 2px.
+     Usage: p-*, m-*, gap-* (e.g. p-400 gap-300) */
+  --spacing-none: 0;
+  --spacing-100-nudge: 2px;
+  --spacing-100: 4px;
+  --spacing-200-nudge: 6px;
+  --spacing-200: 8px;
+  --spacing-300-nudge: 10px;
+  --spacing-300: 12px;
+  --spacing-400: 16px;
+  --spacing-500: 20px;
+  --spacing-600: 24px;
+  --spacing-700: 28px;
+  --spacing-800: 32px;
+
+  /* Font Sizes — 100-based scale 
+     Usage: text-* (e.g. text-300, text-hero-900) */
+  --text-100: 10px;
+  --text-200: 12px;
+  --text-300: 14px;
+  --text-400: 16px;
+  --text-500: 20px;
+  --text-600: 24px;
+  --text-hero-700: 28px;
+  --text-hero-800: 32px;
+  --text-hero-900: 40px;
+  --text-hero-1000: 68px;
+
+  /* Line Heights — paired with font sizes
+     Usage: leading-* (e.g. leading-300) */
+  --leading-100: 14px;
+  --leading-200: 16px;
+  --leading-300: 20px;
+  --leading-400: 22px;
+  --leading-500: 28px;
+  --leading-600: 32px;
+  --leading-hero-700: 36px;
+  --leading-hero-800: 40px;
+  --leading-hero-900: 52px;
+  --leading-hero-1000: 92px;
+
+  /* Font Weights
+     Usage: font-* (e.g. font-semibold) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Font Families
+     Usage: font-* (e.g. font-heading, font-base) */
+  --font-heading:
+    Bahnschrift, 'Trebuchet MS',
+    /* headings, titles, display text */ -apple-system, BlinkMacSystemFont,
+    Roboto, 'Helvetica Neue', sans-serif;
+  --font-base:
+    'Segoe UI', 'Segoe UI Web (West European)',
+    /* body text, labels, UI controls */ -apple-system, BlinkMacSystemFont,
+    Roboto, 'Helvetica Neue', sans-serif;
+  --font-monospace:
+    Consolas, 'Courier New', Courier, monospace; /* code, pre-formatted text */
+  --font-numeric:
+    Bahnschrift, 'Segoe UI',
+    /* KPI values, numeric displays */ 'Segoe UI Web (West European)',
+    -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+
+  /* Icon Sizes — 100-based scale
+     Usage: icon-size-* custom utility (e.g. icon-size-200) */
+  --icon-size-100: 12px;
+  --icon-size-200: 16px;
+  --icon-size-300: 20px;
+  --icon-size-400: 24px;
+  --icon-size-500: 28px;
+  --icon-size-600: 32px;
+  --icon-size-700: 48px;
+}
+
+@utility icon-size-* {
+  width: --value(--icon-size-*);
+  height: --value(--icon-size-*);
+}
+
+@layer base {
+  .dark {
+    /* Color tokens — dark theme */
+    --color-background: #091517;
+    --color-foreground: #e7f2ef;
+
+    --color-card: #102427;
+    --color-card-foreground: #ffffff;
+
+    --color-popover: #292929;
+    --color-popover-foreground: #ffffff;
+
+    --color-primary: #50d7bb;
+    --color-primary-foreground: #092522;
+
+    --color-secondary: #142c2f;
+    --color-secondary-foreground: #ffffff;
+
+    --color-muted: #173034;
+    --color-muted-foreground: #adc5bf;
+
+    --color-accent: #3d3d3d;
+    --color-accent-foreground: #ffffff;
+
+    --color-destructive: #c50f1f;
+    --color-destructive-foreground: #ffffff;
+
+    --color-border: #2a484a;
+    --color-input: #525252;
+    --color-ring: #50d7bb;
+
+    --color-brand: #50d7bb;
+    --color-brand-foreground: #50d7bb;
+    --color-hover: #3d3d3d;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+@layer components {
+  .mission-shell { position: relative; isolation: isolate; }
+  .mission-shell > header, .mission-shell > main { position: relative; z-index: 1; }
+  .control-city-backdrop {
+    position: fixed; inset: auto 0 0; width: 100%; max-height: 45vh;
+    color: var(--color-primary); opacity: .12; pointer-events: none;
+  }
+  .control-hero, .mission-briefing-hero { position: relative; overflow: hidden; }
+  .control-hero > :not(svg), .mission-briefing-copy { position: relative; z-index: 1; }
+  .control-hero-city {
+    position: absolute; width: 80%; right: -8%; bottom: 0;
+    color: var(--color-primary); opacity: .12; pointer-events: none;
+  }
+  .briefing-city {
+    position: absolute; width: 85%; right: -18%; bottom: 0;
+    color: var(--color-primary); opacity: .18; pointer-events: none;
+  }
+  .mission-briefing-copy { max-width: var(--spacing-mission-copy); }
+  .mission-primary-action, .mission-scene-action {
+    @apply inline-flex items-center justify-center gap-200 rounded-xl border border-border px-400 py-300 text-300 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .mission-primary-action { @apply border-primary bg-primary text-primary-foreground hover:opacity-90; }
+  .mission-scene-action { @apply bg-card hover:border-primary hover:bg-primary/10; }
+  .mission-scene {
+    position: relative; isolation: isolate; height: var(--spacing-mission-scene); overflow: hidden;
+    color: var(--color-primary); background: var(--color-background);
+    background-image: linear-gradient(0deg, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent 70%);
+  }
+  .scene-topline {
+    position: absolute; z-index: 2; inset: var(--spacing-400) var(--spacing-500) auto;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-200);
+    font: var(--text-200)/var(--leading-200) var(--font-monospace); color: var(--color-muted-foreground);
+  }
+  .scene-city-label {
+    position: absolute; inset: 20% var(--spacing-500) auto; z-index: 1;
+    font: var(--font-weight-bold) var(--text-hero-900)/var(--leading-hero-900) var(--font-heading);
+    letter-spacing: .12em;
+  }
+  .scene-city-label span {
+    display: block; max-width: 24rem; letter-spacing: normal;
+    font: var(--text-300)/var(--leading-300) var(--font-base); color: var(--color-foreground);
+  }
+  .mission-scene .milano-skyline { position: absolute; bottom: 14%; width: 140%; left: -20%; opacity: .8; }
+  .scene-observations {
+    position: absolute; z-index: 2; inset: auto 0 0; display: flex;
+    justify-content: space-around; gap: var(--spacing-200); padding: var(--spacing-400);
+    background: var(--color-card); border-top: 1px solid var(--color-border);
+  }
+  .scene-observations > span { font: var(--font-weight-semibold) var(--text-600)/var(--leading-600) var(--font-numeric); }
+  .scene-observations small { display: block; font: var(--text-200)/var(--leading-200) var(--font-base); color: var(--color-muted-foreground); }
+  .scene-traffic { position: absolute; inset: 0; pointer-events: none; }
+  .scene-packet {
+    position: absolute; right: 12%; top: 43%; opacity: .75;
+    padding: var(--spacing-100) var(--spacing-200); border: 1px solid currentColor; border-radius: var(--radius-md);
+    background: var(--color-card); font: var(--text-200)/var(--leading-200) var(--font-monospace);
+    animation: city-packet-drift 5s linear infinite; animation-play-state: paused;
+  }
+  .scene-packet:nth-child(2n) { top: 56%; right: 28%; animation-delay: -1.5s; }
+  .scene-packet:nth-child(3n) { top: 69%; right: 45%; animation-delay: -3s; }
+  .scene-packet:nth-child(4n) { top: 32%; right: 8%; animation-delay: -4s; }
+  .scene-packet:nth-child(n+5) { animation-delay: -2.5s; }
+  .scene-packet:nth-child(5) { top: 41%; right: 48%; }
+  .scene-packet:nth-child(6) { top: 61%; right: 18%; }
+  .scene-packet:nth-child(7) { top: 70%; right: 32%; }
+  .scene-packet:nth-child(8) { top: 31%; right: 50%; }
+  .mission-scene:not([data-stage="0"]) .scene-packet { animation-duration: 2.7s; }
+  .mission-scene[data-playing="true"] .scene-packet { animation-play-state: running; }
+  .mission-scene[data-stage="0"] .scene-duplicate { visibility: hidden; }
+  .scene-duplicate { border-style: dashed; color: var(--color-foreground); }
+  .mission-scene[data-stage="2"] .city-lights rect:nth-child(3n) { opacity: .15; }
+  .scene-caption { min-height: var(--spacing-scene-caption); }
+  .mission-scene:not([data-visual="telemetry"]) { height: var(--spacing-monitor-scene); }
+  .mission-scene:not([data-visual="telemetry"]) .scene-city-label {
+    top: 16%; font-size: var(--text-hero-700); line-height: var(--leading-hero-700); letter-spacing: .04em;
+  }
+  .mission-scene:not([data-visual="telemetry"]) .milano-skyline { opacity: .14; }
+  .scene-monitor {
+    position: absolute; z-index: 2; inset: 43% var(--spacing-400) 23%;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-200);
+  }
+  .scene-status-card {
+    position: relative; display: flex; flex-direction: column; min-width: 0;
+    gap: var(--spacing-100); padding: var(--spacing-200);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+    border-radius: var(--radius-lg); background: var(--color-card);
+  }
+  .scene-card-number { font: var(--text-100)/var(--leading-100) var(--font-monospace); }
+  .scene-card-label { font: var(--font-weight-semibold) var(--text-200)/var(--leading-200) var(--font-base); color: var(--color-foreground); }
+  .scene-card-state { font: var(--text-200)/var(--leading-200) var(--font-base); color: var(--color-muted-foreground); }
+  .scene-card-label, .scene-card-state { overflow-wrap: anywhere; }
+  .scene-meter { height: var(--spacing-100); margin-top: auto; overflow: hidden; background: var(--color-muted); }
+  .scene-meter span {
+    display: block; height: 100%; width: 40%; background: var(--color-primary); opacity: .6;
+    animation: scene-signal 4s ease-in-out infinite; animation-play-state: paused;
+  }
+  .scene-status-card:nth-child(3) .scene-meter span { animation-delay: -1s; }
+  .scene-status-card:nth-child(4) .scene-meter span { animation-delay: -2s; }
+  .scene-monitor-scan {
+    position: absolute; z-index: 3; width: 2px; top: 0; bottom: 0; left: 0;
+    background: var(--color-primary); opacity: .25; pointer-events: none;
+    animation: scene-scan 5s linear infinite; animation-play-state: paused;
+  }
+  .mission-scene[data-playing="true"] .scene-meter span,
+  .mission-scene[data-playing="true"] .scene-monitor-scan { animation-play-state: running; }
+  .mission-scene[data-visual="diagnosis"][data-stage="1"] .scene-status-card { border-style: dashed; }
+  .mission-scene[data-visual="recovery"] .scene-meter {
+    background-image: repeating-linear-gradient(90deg, transparent 0 15%, var(--color-border) 15% 17%);
+  }
+  .mission-scene[data-visual="allocation"] .scene-meter span { width: 100%; animation: none; }
+  .mission-scene[data-visual="command"] .scene-status-card:last-child { border-style: dashed; }
+}
+
+@keyframes scene-signal {
+  0%, 100% { width: 25%; }
+  50% { width: 85%; }
+}
+
+@keyframes scene-scan {
+  from { left: 0; }
+  to { left: calc(100% - 2px); }
+}
+
+@keyframes city-packet-drift {
+  0% { transform: translateX(4rem); opacity: 0; }
+  20%, 75% { opacity: .85; }
+  100% { transform: translateX(-8rem); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-packet, .scene-meter span, .scene-monitor-scan { animation: none; }
+}

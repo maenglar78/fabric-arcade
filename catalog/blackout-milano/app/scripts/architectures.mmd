@@ -1,0 +1,344 @@
+flowchart TB
+subgraph d0["Round 1 / A - Dato operativo pulito"]
+direction LR
+subgraph d0eh["Eventhouse: MilanoGrid_EH"]
+direction TB
+subgraph d0db["Database KQL: GridOperations"]
+direction LR
+d0ingress["Tabella<br/>GridIngress<br/>Retention zero / transitorio"]
+d0clean["Tabella<br/>GridClean<br/>Update policy / timestamp UTC"]
+d0operational["Vista materializzata<br/>GridOperational<br/>Deduplicazione per EventId"]
+end
+end
+d0input["Telemetria<br/>Eventi dei fornitori"]
+d0stream["MilanoGridStream<br/>Eventstream"]
+d0read["Lettura operativa<br/>Non un archivio forense"]
+d0input --> d0stream
+d0stream --> d0ingress
+d0ingress --> d0clean
+d0clean --> d0operational
+d0operational --> d0read
+end
+subgraph d1["Round 1 / B - Grezzo e vista operativa"]
+direction LR
+subgraph d1eh["Eventhouse: MilanoGrid_EH"]
+direction TB
+subgraph d1db["Database KQL: GridOperations"]
+direction LR
+d1raw["Tabella<br/>GridRaw<br/>Payload e tempi originali"]
+d1normalized["Tabella<br/>GridNormalized<br/>Update policy / timestamp UTC"]
+d1operational["Vista materializzata<br/>GridOperational<br/>Deduplicazione per EventId"]
+end
+end
+d1input["Telemetria<br/>Eventi dei fornitori"]
+d1stream["MilanoGridStream<br/>Eventstream"]
+d1forensic["Lettura forense<br/>Ricostruzione incidente"]
+d1input --> d1stream
+d1stream --> d1raw
+d1raw --> d1forensic
+d1raw --> d1normalized
+d1normalized --> d1operational
+end
+subgraph d2["Round 1 / C - Aggregati e dettaglio critico"]
+direction LR
+subgraph d2eh["Eventhouse: MilanoGrid_EH"]
+direction TB
+subgraph d2db["Database KQL: GridOperations"]
+direction LR
+d2ingress["Tabella<br/>GridIngress<br/>Retention breve"]
+d2critical["Tabella<br/>GridCritical<br/>Update policy / asset critici"]
+d2normalized["Tabella<br/>GridNormalized<br/>Normalizzazione / breve retention"]
+d2aggregate["Vista materializzata<br/>Grid10s<br/>Aggregazione ogni 10 secondi"]
+end
+end
+d2input["Telemetria<br/>Eventi dei fornitori"]
+d2stream["MilanoGridStream<br/>Eventstream"]
+d2input --> d2stream
+d2stream --> d2ingress
+d2ingress --> d2normalized
+d2normalized --> d2critical
+d2normalized --> d2aggregate
+end
+subgraph d3["Round 2 / A - Fonte autorevole"]
+direction LR
+subgraph d3eh["Eventhouse<br/>MilanoGrid_EH"]
+direction TB
+subgraph d3db["Database KQL<br/>GridOperations"]
+direction TB
+d3telemetry["Tabella<br/>GridTelemetry<br/>Eventi della stessa sessione"]
+end
+end
+subgraph d3queryset["KQL Queryset<br/>EmergencyAnalysis"]
+direction TB
+d3query["Query KQL<br/>DetectByAuthoritativeSource<br/>Frequenza / ultimi 10 minuti"]
+end
+d3result["Risultato query<br/>Fonte piu frequente<br/>Non e un nuovo item Fabric"]
+d3telemetry -->|Legge| d3query
+d3query -->|Restituisce| d3result
+end
+subgraph d4["Round 2 / B - Affidabilita storica"]
+direction LR
+subgraph d4eh["Eventhouse<br/>MilanoGrid_EH"]
+direction TB
+subgraph d4db["Database KQL<br/>GridOperations"]
+direction TB
+d4telemetry["Tabella<br/>GridTelemetry<br/>Eventi della stessa sessione"]
+end
+end
+subgraph d4queryset["KQL Queryset<br/>EmergencyAnalysis"]
+direction TB
+d4query["Query KQL<br/>DetectByReliability<br/>Percentuale OK nello storico"]
+end
+d4result["Risultato query<br/>ReliabilityScorePct<br/>Non e un nuovo item Fabric"]
+d4telemetry -->|Legge| d4query
+d4query -->|Restituisce| d4result
+end
+subgraph d5["Round 2 / C - Consenso indipendente"]
+direction LR
+subgraph d5eh["Eventhouse<br/>MilanoGrid_EH"]
+direction TB
+subgraph d5db["Database KQL<br/>GridOperations"]
+direction TB
+d5telemetry["Tabella<br/>GridTelemetry<br/>Eventi della stessa sessione"]
+end
+end
+subgraph d5queryset["KQL Queryset<br/>EmergencyAnalysis"]
+direction TB
+d5query["Query KQL<br/>DetectByConsensus<br/>AssetId distinti / un minuto"]
+end
+d5result["Risultato query<br/>Almeno due AssetId<br/>Non e un nuovo item Fabric"]
+d5origin["Verifica applicativa<br/>Provenienza delle origini<br/>AssetId non basta"]
+d5telemetry -->|Legge| d5query
+d5query -->|Restituisce| d5result
+d5origin -->|Validare o estendere la query| d5query
+end
+subgraph d6["Round 3 / A - Dipendenze prima"]
+direction LR
+subgraph d6lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d6dependencies["Tabella<br/>asset_dependencies<br/>Modello delle dipendenze"]
+d6plans["Tabella<br/>recovery_plans<br/>Piani salvati"]
+d6runs["Tabella<br/>recovery_runs<br/>Verifiche ed esiti"]
+end
+subgraph d6pipeline["Data Pipeline<br/>MilanoEmergencyRecovery"]
+direction TB
+subgraph d6foreach["Attivita ForEach<br/>Sequential = true"]
+direction TB
+d6iteration["Attivita Notebook<br/>Valida uno stadio<br/>Seleziona ValidateRecoveryStep"]
+end
+d6planactivity["Attivita Notebook<br/>Calcola il piano<br/>Seleziona PlanRecovery"]
+d6finish["Attivita Notebook<br/>Controlla gli esiti<br/>Dopo tutte le iterazioni"]
+end
+d6planner["Notebook<br/>PlanRecovery<br/>Logica: dependency-first"]
+d6validator["Notebook<br/>ValidateRecoveryStep<br/>Precondizioni ed esiti"]
+d6dependencies -->|Legge| d6planner
+d6planactivity -->|Avvia notebook| d6planner
+d6planner -->|Scrive| d6plans
+d6planactivity -->|Passa il piano| d6foreach
+d6iteration -->|Avvia notebook| d6validator
+d6validator -->|Scrive| d6runs
+d6foreach -->|Dopo tutte le iterazioni| d6finish
+d6finish -->|Avvia notebook| d6validator
+end
+subgraph d7["Round 3 / B - Quartieri in parallelo"]
+direction LR
+subgraph d7lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d7dependencies["Tabella<br/>asset_dependencies<br/>Modello delle dipendenze"]
+d7plans["Tabella<br/>recovery_plans<br/>Piani salvati"]
+d7runs["Tabella<br/>recovery_runs<br/>Verifiche ed esiti"]
+end
+subgraph d7pipeline["Data Pipeline<br/>MilanoEmergencyRecovery"]
+direction TB
+subgraph d7foreach["Attivita ForEach<br/>Batch count = 3"]
+direction TB
+d7iteration["Attivita Notebook<br/>Valida uno stadio<br/>Seleziona ValidateRecoveryStep"]
+end
+d7planactivity["Attivita Notebook<br/>Calcola il piano<br/>Seleziona PlanRecovery"]
+d7finish["Attivita Notebook<br/>Controlla gli esiti<br/>Dopo tutte le iterazioni"]
+end
+d7planner["Notebook<br/>PlanRecovery<br/>Logica: parallel-districts"]
+d7validator["Notebook<br/>ValidateRecoveryStep<br/>Precondizioni ed esiti"]
+d7dependencies -->|Legge| d7planner
+d7planactivity -->|Avvia notebook| d7planner
+d7planner -->|Scrive| d7plans
+d7planactivity -->|Passa il piano| d7foreach
+d7iteration -->|Avvia notebook| d7validator
+d7validator -->|Scrive| d7runs
+d7foreach -->|Dopo tutte le iterazioni| d7finish
+d7finish -->|Avvia notebook| d7validator
+end
+subgraph d8["Round 3 / C - Servizi critici prima"]
+direction LR
+subgraph d8lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d8dependencies["Tabella<br/>asset_dependencies<br/>Modello delle dipendenze"]
+d8plans["Tabella<br/>recovery_plans<br/>Piani salvati"]
+d8runs["Tabella<br/>recovery_runs<br/>Verifiche ed esiti"]
+end
+subgraph d8pipeline["Data Pipeline<br/>MilanoEmergencyRecovery"]
+direction TB
+subgraph d8foreach["Attivita ForEach<br/>Piano per criticita"]
+direction TB
+d8iteration["Attivita Notebook<br/>Valida uno stadio<br/>Seleziona ValidateRecoveryStep"]
+end
+d8planactivity["Attivita Notebook<br/>Calcola il piano<br/>Seleziona PlanRecovery"]
+d8finish["Attivita Notebook<br/>Controlla gli esiti<br/>Dopo tutte le iterazioni"]
+end
+d8planner["Notebook<br/>PlanRecovery<br/>Logica: critical-first"]
+d8validator["Notebook<br/>ValidateRecoveryStep<br/>Precondizioni ed esiti"]
+d8dependencies -->|Legge| d8planner
+d8planactivity -->|Avvia notebook| d8planner
+d8planner -->|Scrive| d8plans
+d8planactivity -->|Passa il piano| d8foreach
+d8iteration -->|Avvia notebook| d8validator
+d8validator -->|Scrive| d8runs
+d8foreach -->|Dopo tutte le iterazioni| d8finish
+d8finish -->|Avvia notebook| d8validator
+end
+subgraph d9["Round 4 / A - Popolazione"]
+direction LR
+subgraph d9lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d9districts["Tabella<br/>districts<br/>Popolazione e carichi"]
+d9services["Tabella<br/>critical_services<br/>Servizi essenziali"]
+d9dependencies["Tabella<br/>asset_dependencies<br/>Dipendenze e fragilita"]
+d9allocations["Tabella<br/>recovery_allocations<br/>Piano, obiettivo e vincoli"]
+end
+subgraph d9notebook["Notebook<br/>AllocateEmergencyPower"]
+direction TB
+d9objective["Logica applicativa<br/>population<br/>Budget energetico: 100"]
+end
+d9result["Risultato del modello<br/>8.000 cittadini / 1 servizio<br/>Non e un nuovo item Fabric"]
+d9lake -->|Legge gli input| d9notebook
+d9objective -->|Scrive il piano| d9allocations
+d9allocations -->|Descrive il risultato| d9result
+end
+subgraph d10["Round 4 / B - Servizi essenziali"]
+direction LR
+subgraph d10lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d10districts["Tabella<br/>districts<br/>Popolazione e carichi"]
+d10services["Tabella<br/>critical_services<br/>Servizi essenziali"]
+d10dependencies["Tabella<br/>asset_dependencies<br/>Dipendenze e fragilita"]
+d10allocations["Tabella<br/>recovery_allocations<br/>Piano, obiettivo e vincoli"]
+end
+subgraph d10notebook["Notebook<br/>AllocateEmergencyPower"]
+direction TB
+d10objective["Logica applicativa<br/>critical-services<br/>Budget energetico: 100"]
+end
+d10result["Risultato del modello<br/>5.000 cittadini / 3 servizi<br/>Non e un nuovo item Fabric"]
+d10lake -->|Legge gli input| d10notebook
+d10objective -->|Scrive il piano| d10allocations
+d10allocations -->|Descrive il risultato| d10result
+end
+subgraph d11["Round 4 / C - Resilienza"]
+direction LR
+subgraph d11lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d11districts["Tabella<br/>districts<br/>Popolazione e carichi"]
+d11services["Tabella<br/>critical_services<br/>Servizi essenziali"]
+d11dependencies["Tabella<br/>asset_dependencies<br/>Dipendenze e fragilita"]
+d11allocations["Tabella<br/>recovery_allocations<br/>Piano, obiettivo e vincoli"]
+end
+subgraph d11notebook["Notebook<br/>AllocateEmergencyPower"]
+direction TB
+d11objective["Logica applicativa<br/>resilience<br/>Budget energetico: 100"]
+end
+d11result["Risultato del modello<br/>6.000 cittadini / 2 servizi<br/>Non e un nuovo item Fabric"]
+d11lake -->|Legge gli input| d11notebook
+d11objective -->|Scrive il piano| d11allocations
+d11allocations -->|Descrive il risultato| d11result
+end
+subgraph d12["Boss / A - Tutto automatico"]
+direction LR
+subgraph d12activator["Activator<br/>BlackoutCommander"]
+direction TB
+d12rule["Regola Activator<br/>Allarme della rete<br/>Condizione sul segnale"]
+end
+subgraph d12pipeline["Data Pipeline<br/>MilanoContainment"]
+direction TB
+d12activity["Attivita Notebook<br/>Valuta il piano<br/>Seleziona ValidateActionPolicy"]
+end
+subgraph d12notebook["Notebook<br/>ValidateActionPolicy"]
+direction TB
+d12policy["Logica applicativa<br/>all-actions<br/>Controlli da implementare"]
+end
+subgraph d12lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d12catalog["Tabella<br/>action_catalog<br/>Azioni e precondizioni"]
+d12requests["Tabella<br/>action_requests<br/>Richieste del piano"]
+d12audit["Tabella<br/>action_audit<br/>Decisioni ed esiti"]
+end
+d12actions["Esecuzione autorizzata<br/>Azioni del piano<br/>Incluse azioni irreversibili"]
+d12rule -->|Run Pipeline| d12activity
+d12policy -->|Registra richieste| d12requests
+d12activity -->|Avvia notebook| d12policy
+d12catalog -->|Legge| d12policy
+d12policy -->|Ammette| d12actions
+d12policy -->|Registra controlli| d12audit
+d12actions -->|Registra esiti| d12audit
+end
+subgraph d13["Boss / B - Automazione controllata"]
+direction LR
+subgraph d13activator["Activator<br/>BlackoutCommander"]
+direction TB
+d13rule["Regola Activator<br/>Allarme della rete<br/>Condizione sul segnale"]
+end
+subgraph d13pipeline["Data Pipeline<br/>MilanoContainment"]
+direction TB
+d13activity["Attivita Notebook<br/>Valuta il piano<br/>Seleziona ValidateActionPolicy"]
+end
+subgraph d13notebook["Notebook<br/>ValidateActionPolicy"]
+direction TB
+d13policy["Logica applicativa<br/>reversible-only<br/>Controlli da implementare"]
+end
+subgraph d13lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d13catalog["Tabella<br/>action_catalog<br/>Azioni e precondizioni"]
+d13requests["Tabella<br/>action_requests<br/>pending-approval"]
+d13audit["Tabella<br/>action_audit<br/>Decisioni ed esiti"]
+end
+d13actions["Esecuzione autorizzata<br/>Azioni del piano<br/>Solo reversibili autorizzate"]
+d13rule -->|Run Pipeline| d13activity
+d13policy -->|Prepara le altre azioni| d13requests
+d13activity -->|Avvia notebook| d13policy
+d13catalog -->|Legge| d13policy
+d13policy -->|Ammette| d13actions
+d13policy -->|Registra controlli| d13audit
+d13actions -->|Registra esiti| d13audit
+end
+subgraph d14["Boss / C - Conferma umana"]
+direction LR
+subgraph d14activator["Activator<br/>BlackoutCommander"]
+direction TB
+d14rule["Regola Activator<br/>Allarme della rete<br/>Condizione sul segnale"]
+end
+subgraph d14pipeline["Data Pipeline<br/>MilanoContainment"]
+direction TB
+d14activity["Attivita Notebook<br/>Valuta il piano<br/>Seleziona ValidateActionPolicy"]
+end
+subgraph d14notebook["Notebook<br/>ValidateActionPolicy"]
+direction TB
+d14policy["Logica applicativa<br/>approved-only<br/>Controlli da implementare"]
+end
+subgraph d14lake["Lakehouse<br/>MilanoGrid_LH"]
+direction TB
+d14catalog["Tabella<br/>action_catalog<br/>Azioni e precondizioni"]
+d14requests["Tabella<br/>action_requests<br/>Approvazioni registrate"]
+d14audit["Tabella<br/>action_audit<br/>Decisioni ed esiti"]
+end
+d14actions["Esecuzione autorizzata<br/>Azioni del piano<br/>Solo dopo approvazione valida"]
+d14notify["Notifica<br/>Teams o email<br/>Non e una approvazione"]
+d14human["Processo umano<br/>Approvazione verificata<br/>Processo da implementare"]
+d14rule -->|Invia notifica| d14notify
+d14notify -->|Richiede decisione| d14human
+d14human -->|Avvio dopo conferma| d14activity
+d14human -->|Registra approvazione| d14requests
+d14requests -->|Verifica approvazione| d14policy
+d14activity -->|Avvia notebook| d14policy
+d14catalog -->|Legge| d14policy
+d14policy -->|Ammette| d14actions
+d14policy -->|Registra controlli| d14audit
+d14actions -->|Registra esiti| d14audit
+end

@@ -1,0 +1,77 @@
+{
+  "round_1_A": {
+    "title": "Round 1 / A - Dato operativo pulito",
+    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridIngress e GridClean, vista materializzata GridOperational. Il grezzo non viene archiviato.",
+    "src": "/architectures/round_1_A.svg"
+  },
+  "round_1_B": {
+    "title": "Round 1 / B - Grezzo e vista operativa",
+    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridRaw e GridNormalized, vista materializzata GridOperational. Il grezzo resta disponibile per l analisi forense.",
+    "src": "/architectures/round_1_B.svg"
+  },
+  "round_1_C": {
+    "title": "Round 1 / C - Aggregati e dettaglio critico",
+    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridIngress, GridNormalized e GridCritical; vista materializzata Grid10s. Il dettaglio non critico ha retention breve.",
+    "src": "/architectures/round_1_C.svg"
+  },
+  "round_2_A": {
+    "title": "Round 2 / A - Fonte autorevole",
+    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByAuthoritativeSource, non un altro database. Frequenza non certifica accuratezza.",
+    "src": "/architectures/round_2_A.svg"
+  },
+  "round_2_B": {
+    "title": "Round 2 / B - Affidabilita storica",
+    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByReliability, non un altro database. Il peso della diagnosi e una regola da definire, non un risultato gia garantito.",
+    "src": "/architectures/round_2_B.svg"
+  },
+  "round_2_C": {
+    "title": "Round 2 / C - Consenso indipendente",
+    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByConsensus, non un altro database. La query di partenza non prova indipendenza: serve provenienza verificata.",
+    "src": "/architectures/round_2_C.svg"
+  },
+  "round_3_A": {
+    "title": "Round 3 / A - Dipendenze prima",
+    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Sequential = true); i notebook selezionati restano item separati. Criterio del piano: dependency-first.",
+    "src": "/architectures/round_3_A.svg"
+  },
+  "round_3_B": {
+    "title": "Round 3 / B - Quartieri in parallelo",
+    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Batch count = 3); i notebook selezionati restano item separati. Criterio del piano: parallel-districts.",
+    "src": "/architectures/round_3_B.svg"
+  },
+  "round_3_C": {
+    "title": "Round 3 / C - Servizi critici prima",
+    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Piano per criticita); i notebook selezionati restano item separati. Criterio del piano: critical-first.",
+    "src": "/architectures/round_3_C.svg"
+  },
+  "round_4_A": {
+    "title": "Round 4 / A - Popolazione",
+    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; population e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "src": "/architectures/round_4_A.svg"
+  },
+  "round_4_B": {
+    "title": "Round 4 / B - Servizi essenziali",
+    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; critical-services e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "src": "/architectures/round_4_B.svg"
+  },
+  "round_4_C": {
+    "title": "Round 4 / C - Resilienza",
+    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; resilience e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "src": "/architectures/round_4_C.svg"
+  },
+  "boss_A": {
+    "title": "Boss / A - Tutto automatico",
+    "description": "Activator contiene la regola e avvia la Data Pipeline. La sua attivita seleziona il Notebook; la logica ammette anche azioni irreversibili. Catalogo, richieste e audit sono tabelle dello stesso Lakehouse.",
+    "src": "/architectures/boss_A.svg"
+  },
+  "boss_B": {
+    "title": "Boss / B - Automazione controllata",
+    "description": "Gli item restano gli stessi. Il Notebook ammette solo azioni reversibili autorizzate; le altre diventano righe pending-approval, non nuove esecuzioni. Reversibilita e controlli sono logica applicativa.",
+    "src": "/architectures/boss_B.svg"
+  },
+  "boss_C": {
+    "title": "Boss / C - Conferma umana",
+    "description": "Activator invia Teams o email, non avvia la pipeline. Il processo umano deve registrare una conferma valida prima di avviarla. Il Notebook verifica la prova; una notifica non equivale a una approvazione.",
+    "src": "/architectures/boss_C.svg"
+  }
+}

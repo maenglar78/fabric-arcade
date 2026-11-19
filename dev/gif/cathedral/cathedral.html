@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc Groups Cathedral — animation</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --violet:#a29bfe; --deep:#6c5ce7; --gold:#ffd166; --cyan:#55efc4;
+    --bg:#0a0a14; --card:#161326; --danger:#ff7675;
+    --pixel:'Press Start 2P', monospace; --main:'Inter', system-ui, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#05050c;margin:0;overflow:hidden}
+  #shot{width:340px;height:340px;overflow:hidden}
+  #stage{
+    position:relative;width:640px;height:640px;flex:0 0 auto;overflow:hidden;
+    transform:scale(0.53125);transform-origin:top left;
+    background:
+      radial-gradient(ellipse at 50% 8%, rgba(162,155,254,0.18) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 105%, rgba(108,92,231,0.22) 0%, transparent 60%),
+      var(--bg);
+    font-family:var(--main);color:#e8e8f0;border-radius:14px;
+  }
+
+  /* ---------- Header ---------- */
+  #hd{position:absolute;top:26px;left:0;right:0;text-align:center;z-index:40}
+  #hd .kicker{font-family:var(--pixel);font-size:9px;letter-spacing:3px;color:#8a86b8;text-transform:uppercase}
+  #hd .title{font-family:var(--pixel);font-size:19px;color:var(--violet);margin-top:12px;
+    text-shadow:0 0 14px rgba(162,155,254,0.7)}
+  #caption{position:absolute;top:104px;left:0;right:0;text-align:center;z-index:40;
+    font-size:15px;font-weight:600;color:#cfcbe8;padding:0 40px;min-height:22px}
+
+  /* ---------- Counter chip ---------- */
+  #counter{position:absolute;top:150px;left:50%;transform:translateX(-50%);z-index:40;
+    display:flex;align-items:center;gap:10px;background:rgba(0,0,0,0.45);
+    border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:7px 16px;font-size:13px}
+  #counter .num{font-family:var(--pixel);font-size:15px;color:var(--danger);min-width:30px;text-align:right}
+  #counter .lbl{color:#9a96c0}
+
+  /* ---------- Scene layers ---------- */
+  .layer{position:absolute;inset:0;z-index:10}
+
+  /* Mess grid */
+  #mess{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+    padding:210px 34px 40px;align-content:start}
+  .mcard{background:linear-gradient(180deg,rgba(255,118,117,0.16),rgba(255,118,117,0.05));
+    border:1px solid rgba(255,118,117,0.35);border-radius:7px;padding:8px 4px;text-align:center;
+    font-size:9px;color:#ffb3b2;line-height:1.25;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+  .mcard b{display:block;color:#fff;font-size:9px;font-weight:700}
+
+  /* Calc group card */
+  #cg{display:flex;align-items:center;justify-content:center;padding-top:196px}
+  .cg-card{width:300px;background:linear-gradient(180deg,#1c1740,#141031);
+    border:1px solid rgba(162,155,254,0.55);border-radius:14px;overflow:hidden;
+    box-shadow:0 18px 60px rgba(108,92,231,0.45), 0 0 0 3px rgba(162,155,254,0.08)}
+  .cg-head{background:linear-gradient(135deg,var(--deep),var(--violet));padding:12px 16px;
+    font-weight:700;font-size:14px;color:#fff;display:flex;align-items:center;gap:8px}
+  .cg-head .pill{margin-left:auto;background:rgba(0,0,0,0.25);border-radius:999px;
+    font-size:10px;padding:3px 9px;font-weight:600}
+  .cg-item{display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:12px;
+    border-top:1px solid rgba(255,255,255,0.06);color:#d8d4f0}
+  .cg-item i{color:var(--cyan);font-style:normal;font-size:11px}
+  .cg-item .dax{margin-left:auto;color:#7d78a8;font-family:monospace;font-size:10px}
+
+  /* Cathedral */
+  #cath{z-index:20}
+  #hub{position:absolute;top:162px;left:50%;transform:translateX(-50%);z-index:24;width:230px;height:230px}
+  #hub #spokes{position:absolute;inset:0}
+  .hub-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:80px;height:80px;border-radius:50%;z-index:5;
+    background:radial-gradient(circle at 50% 34%, var(--violet), var(--deep));
+    box-shadow:0 0 26px rgba(162,155,254,0.85), inset 0 0 0 2px rgba(255,255,255,0.18);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+  .hub-center b{font-size:20px;line-height:1}
+  .hub-center span{font-size:8px;letter-spacing:1px;color:#efeCff;margin-top:3px;font-weight:700}
+  .kchip{position:absolute;transform:translate(-50%,-50%);z-index:6;
+    background:rgba(20,16,40,0.94);border:1px solid rgba(162,155,254,0.6);
+    border-radius:999px;padding:3px 8px;font-size:9px;color:#d8d4f0;white-space:nowrap;
+    box-shadow:0 2px 8px rgba(0,0,0,0.45)}
+  #pillars{position:absolute;left:0;right:0;bottom:0;height:330px;display:flex;
+    align-items:flex-end;justify-content:center;gap:9px;z-index:21;padding:0 40px}
+  .pillar{width:34px;background:linear-gradient(180deg,var(--violet),var(--deep));
+    border-radius:7px 7px 0 0;box-shadow:0 0 18px rgba(162,155,254,0.35);position:relative}
+  .pillar::after{content:'';position:absolute;top:-9px;left:-3px;right:-3px;height:12px;
+    background:var(--gold);border-radius:6px 6px 0 0;opacity:0.85}
+  #floor{position:absolute;left:0;right:0;bottom:0;height:16px;
+    background:linear-gradient(180deg,var(--gold),#b8892f);z-index:23;opacity:0.9}
+  #rank{position:absolute;bottom:36px;left:0;right:0;text-align:center;z-index:30;
+    font-family:var(--pixel);font-size:14px;color:var(--gold);
+    text-shadow:0 0 16px rgba(255,209,102,0.8)}
+
+  /* Loop curtain */
+  #curtain{position:absolute;inset:0;background:#05050c;z-index:60;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="shot">
+<div id="stage">
+  <div id="hd">
+    <div class="kicker">Fabric Arcade · Power BI</div>
+    <div class="title">CALC&nbsp;GROUPS<br>CATHEDRAL</div>
+  </div>
+  <div id="caption"></div>
+  <div id="counter"><span class="num" id="cnum">0</span><span class="lbl" id="clbl">measures</span></div>
+
+  <div id="mess" class="layer"></div>
+  <div id="cg" class="layer"></div>
+
+  <div id="cath" class="layer">
+    <div id="hub">
+      <svg id="spokes" width="230" height="230" viewBox="0 0 230 230"></svg>
+      <div class="hub-center"><b>🧮</b><span>1 CALC<br>GROUP</span></div>
+    </div>
+    <div id="pillars"></div>
+    <div id="floor"></div>
+    <div id="rank">🏆 CATHEDRAL BUILDER</div>
+  </div>
+
+  <div id="curtain"></div>
+</div>
+</div>
+
+<script>
+// ---------- helpers ----------
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+// map x in [a,b] -> [0,1]
+const seg=(x,a,b)=>clamp((x-a)/(b-a));
+const smooth=t=>t*t*(3-2*t);
+
+// ---------- build the "mess" grid ----------
+const MEASURES=[
+  ["Sales","YTD"],["Sales","MTD"],["Sales","QTD"],["Sales","PY"],["Sales","YoY"],["Sales","YoY %"],
+  ["Cost","YTD"],["Cost","MTD"],["Cost","QTD"],["Cost","PY"],["Cost","YoY"],["Cost","YoY %"],
+  ["Margin","YTD"],["Margin","MTD"],["Margin","QTD"],["Margin","PY"],["Margin","YoY"],["Margin","YoY %"],
+  ["Units","YTD"],["Units","MTD"],["Units","QTD"],["Units","PY"],["Units","YoY"],["Units","YoY %"],
+  ["Orders","YTD"],["Orders","MTD"],["Orders","QTD"],["Orders","PY"],["Orders","YoY"],["Orders","YoY %"],
+];
+const messEl=document.getElementById('mess');
+const cards=[];
+MEASURES.forEach(([m,v])=>{
+  const d=document.createElement('div');
+  d.className='mcard';
+  d.innerHTML=`<b>${m}</b>${v}`;
+  messEl.appendChild(d);
+  cards.push(d);
+});
+
+// ---------- build the calc-group card ----------
+const CG_ITEMS=[
+  ["Current","SELECTEDMEASURE()"],
+  ["YTD","DATESYTD"],
+  ["MTD","DATESMTD"],
+  ["QTD","DATESQTD"],
+  ["PY","SAMEPERIODLASTYEAR"],
+  ["YoY","− PY"],
+  ["YoY %","/ PY"],
+  ["Rolling 12","DATESINPERIOD"],
+];
+document.getElementById('cg').innerHTML=`
+  <div class="cg-card">
+    <div class="cg-head">🧮 Time Intelligence <span class="pill">1 calc group · ${CG_ITEMS.length} items</span></div>
+    ${CG_ITEMS.map(([n,dx])=>`<div class="cg-item"><i>▸</i>${n}<span class="dax">${dx}</span></div>`).join('')}
+  </div>`;
+
+// ---------- build cathedral pillars ----------
+const pillarsEl=document.getElementById('pillars');
+const PN=12;
+const pillars=[];
+for(let i=0;i<PN;i++){
+  const p=document.createElement('div');
+  p.className='pillar';
+  // arch-like heights (tall center)
+  const d=Math.abs(i-(PN-1)/2)/((PN-1)/2);
+  p.dataset.max=Math.round(250-Math.pow(d,1.6)*120);
+  pillarsEl.appendChild(p);
+  pillars.push(p);
+}
+
+// ---------- build calc-group hub (radiates to the KPIs) ----------
+const hub=document.getElementById('hub');
+const spokesSvg=document.getElementById('spokes');
+const HUBC=115, CHIP_R=92, SPOKE_R0=42, SPOKE_R1=72;
+const hubNames=CG_ITEMS.map(x=>x[0]);
+const chips=[];
+let spHtml='';
+hubNames.forEach((name,i)=>{
+  const ang=-Math.PI/2 + i*2*Math.PI/hubNames.length;
+  const cx=HUBC+CHIP_R*Math.cos(ang), cy=HUBC+CHIP_R*Math.sin(ang);
+  const x0=HUBC+SPOKE_R0*Math.cos(ang), y0=HUBC+SPOKE_R0*Math.sin(ang);
+  const x1=HUBC+SPOKE_R1*Math.cos(ang), y1=HUBC+SPOKE_R1*Math.sin(ang);
+  const len=Math.hypot(x1-x0,y1-y0);
+  spHtml+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#a29bfe" stroke-width="2" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${len.toFixed(1)}" opacity="0.85"/>`;
+  const c=document.createElement('div');
+  c.className='kchip';
+  c.textContent=name;
+  c.style.left=cx.toFixed(0)+'px';
+  c.style.top=cy.toFixed(0)+'px';
+  hub.appendChild(c);
+  chips.push(c);
+});
+spokesSvg.innerHTML=spHtml;
+const spokes=Array.from(spokesSvg.querySelectorAll('line'));
+
+// ---------- elements ----------
+const cap=document.getElementById('caption');
+const cnum=document.getElementById('cnum');
+const clbl=document.getElementById('clbl');
+const messL=document.getElementById('mess');
+const cgL=document.getElementById('cg');
+const cathL=document.getElementById('cath');
+const curtain=document.getElementById('curtain');
+
+// ---------- the deterministic renderer ----------
+// t in [0,1) -> full seamless loop
+function renderFrame(t){
+  // Phase windows
+  // 0.00-0.30 mess builds ; 0.30-0.50 collapse to calc group ;
+  // 0.50-0.90 cathedral rises ; 0.90-1.0 fade to black (loop)
+  const pMess   = seg(t,0.00,0.30);
+  const pCollapse = seg(t,0.30,0.50);
+  const pCath   = seg(t,0.52,0.86);
+
+  // ----- MESS layer -----
+  const messOut = seg(t,0.30,0.46);           // fades away during collapse
+  messL.style.opacity = (1-messOut).toFixed(3);
+  cards.forEach((c,i)=>{
+    const app = clamp(pMess*cards.length - i);  // staggered appearance
+    const pull = smooth(seg(t,0.30,0.48));      // suck toward center
+    c.style.opacity = (app*(1-pull)).toFixed(3);
+    const tx = lerp(0, (3-(i%6))*40, pull);
+    const ty = lerp(0, (2.5-Math.floor(i/6))*30, pull);
+    const sc = lerp(1, 0.4, pull);
+    c.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${sc.toFixed(2)})`;
+  });
+
+  // ----- CALC GROUP layer -----
+  const cgIn  = smooth(seg(t,0.34,0.50));
+  const cgOut = smooth(seg(t,0.52,0.62));
+  cgL.style.opacity = (cgIn*(1-cgOut)).toFixed(3);
+  const cgScale = lerp(0.7,1,cgIn) * lerp(1,1.06,cgOut);
+  cgL.querySelector('.cg-card').style.transform=`scale(${cgScale.toFixed(3)})`;
+
+  // ----- CATHEDRAL layer -----
+  cathL.style.opacity = smooth(seg(t,0.52,0.66)).toFixed(3);
+  const rise = smooth(pCath);
+  pillars.forEach((p,i)=>{
+    const local = clamp(rise*1.25 - i*0.03);
+    p.style.height = (p.dataset.max*local).toFixed(0)+'px';
+  });
+  const roseIn = smooth(seg(t,0.60,0.86));
+  hub.style.opacity = roseIn.toFixed(3);
+  hub.style.transform = `translateX(-50%) scale(${lerp(0.55,1,roseIn).toFixed(3)})`;
+  chips.forEach((c,i)=>{
+    const rv=smooth(clamp((roseIn - 0.12 - i*0.05)/0.4));
+    c.style.opacity=rv.toFixed(3);
+    c.style.transform=`translate(-50%,-50%) scale(${lerp(0.6,1,rv).toFixed(2)})`;
+  });
+  spokes.forEach((ln,i)=>{
+    const len=parseFloat(ln.getAttribute('stroke-dasharray'));
+    const rv=smooth(clamp((roseIn - i*0.05)/0.45));
+    ln.setAttribute('stroke-dashoffset',(len*(1-rv)).toFixed(1));
+  });
+  document.getElementById('counter').style.opacity=(1-smooth(seg(t,0.55,0.66))).toFixed(3);
+  const rankIn = smooth(seg(t,0.74,0.88));
+  document.getElementById('rank').style.opacity = rankIn.toFixed(3);
+
+  // ----- COUNTER -----
+  let n, lbl, col;
+  if(t<0.30){ n=Math.round(lerp(0,30,seg(t,0.02,0.30))); lbl='redundant measures'; col='var(--danger)'; }
+  else if(t<0.50){ n=Math.round(lerp(30,5,smooth(seg(t,0.32,0.50)))); lbl='measures'; col='var(--gold)'; }
+  else { n=1; lbl='calc group · 8 items'; col='var(--cyan)'; }
+  cnum.textContent = (t>=0.50? '1' : n);
+  clbl.textContent = lbl;
+  cnum.style.color = col;
+
+  // ----- CAPTION -----
+  let text='';
+  if(t<0.28) text='😵 One measure per KPI × time variant…';
+  else if(t<0.50) text='✨ Collapse them into ONE Calculation Group';
+  else if(t<0.72) text='🏛️ 12 KPI pillars, one elegant model';
+  else text='One calc group that scales — no measure explosion';
+  cap.textContent=text;
+
+  // ----- LOOP CURTAIN (fade from/to black) -----
+  const fadeIn  = 1-seg(t,0.00,0.05);   // black -> clear
+  const fadeOut = seg(t,0.93,1.0);      // clear -> black
+  curtain.style.opacity = Math.max(fadeIn,fadeOut).toFixed(3);
+}
+
+// Expose for frame capture
+window.renderFrame = renderFrame;
+window.TOTAL_FRAMES = 90;
+
+// Live preview loop (for manual viewing)
+let _start=null;
+const CYCLE=11000; // ms
+function loop(ts){
+  if(_start===null)_start=ts;
+  const t=((ts-_start)%CYCLE)/CYCLE;
+  renderFrame(t);
+  requestAnimationFrame(loop);
+}
+if(!location.search.includes('static')) requestAnimationFrame(loop);
+renderFrame(0);
+</script>
+</body>
+</html>

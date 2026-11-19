@@ -7,19 +7,16 @@
 
 ## 🇮🇹 Versione Italiana
 
-> 12 misure di time-intelligence copiate e incollate. Le conosciamo tutti. 😅
+> In questo livello di Fabric Arcade non guidi: costruisci una cattedrale. 🏛️
 
-E se te ne bastasse **una sola**?
+**Calc Groups Cathedral** è un vero gioco che gira dentro un notebook Fabric. Alzi **12 pilastri KPI** (Current, YoY, YTD, MTD, Rolling 12…) su un Semantic Model in **Direct Lake**, poi la sfida finale: farli collassare in un unico, elegante **Calculation Group**. Il gioco valida il modello dal vivo e ti incorona **Cathedral Builder** solo quando la struttura regge.
 
-In **Calc Groups Cathedral** costruisci una cattedrale di **Calculation Group** su un vero Semantic Model in **Direct Lake**. 12 varianti di KPI (YTD, MTD, YoY, %…) diventano un unico, elegante calc group con il minimo di misure base.
+In pratica impari i Calculation Group senza accorgertene:
+🏛️ `SELECTEDMEASURE()` e il pattern `CALCULATE`
+🧮 misure create via codice con **sempy-labs** (TOM)
+⚡ telemetria di gioco che vola in **Eventhouse / KQL**, con dashboard Plotly live
 
-Non è teoria: il gioco valida il tuo modello dal vivo e ti incorona **Cathedral Builder** solo quando la struttura regge.
-
-Cosa ti porti a casa:
-🏛️ Calculation Groups che scalano davvero
-🧮 pattern DAX puliti e manutenibili
-✨ un modello Direct Lake che non esplode a ogni nuova KPI
-
+Un comando e il cantiere apre:
 `arcade.install("calc-groups-cathedral")`
 
 Quante misure hai nel tuo modello più grande? Confessa nei commenti 👇
@@ -31,19 +28,16 @@ Quante misure hai nel tuo modello più grande? Confessa nei commenti 👇
 
 ## 🇬🇧 English Version
 
-> 12 copy-pasted time-intelligence measures. We've all been there. 😅
+> In this level of Fabric Arcade you don't drive — you build a cathedral. 🏛️
 
-What if you only needed **one**?
+**Calc Groups Cathedral** is a real game running inside a Fabric notebook. You raise **12 KPI pillars** (Current, YoY, YTD, MTD, Rolling 12…) on a **Direct Lake** semantic model, then the final challenge: collapse them into one elegant **Calculation Group**. The game validates your model live and crowns you **Cathedral Builder** only when the structure holds.
 
-In **Calc Groups Cathedral** you build a cathedral of **Calculation Groups** on a real **Direct Lake** semantic model. 12 KPI variations (YTD, MTD, YoY, %…) collapse into one elegant calc group with the bare minimum of base measures.
+You're actually learning Calculation Groups without noticing:
+🏛️ `SELECTEDMEASURE()` and the `CALCULATE` pattern
+🧮 measures authored programmatically with **sempy-labs** (TOM)
+⚡ gameplay telemetry streaming into **Eventhouse / KQL**, with a live Plotly dashboard
 
-It's not theory: the game validates your model live and crowns you **Cathedral Builder** only when the structure holds.
-
-What you take home:
-🏛️ Calculation Groups that actually scale
-🧮 clean, maintainable DAX patterns
-✨ a Direct Lake model that doesn't explode with every new KPI
-
+One command and the site opens:
 `arcade.install("calc-groups-cathedral")`
 
 How many measures live in your biggest model? Confess below 👇

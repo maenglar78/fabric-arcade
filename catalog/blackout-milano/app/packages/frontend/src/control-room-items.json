@@ -1,0 +1,11 @@
+{
+  "workspaceId": "6508c9c6-ca81-4809-b43d-3ac39a9917b7",
+  "snapshot": "2026-11-11T09:04:00Z",
+  "items": {
+    "round_1": {"label":"ControlRoom_Evidence","url":"https://app.fabric.microsoft.com/groups/6508c9c6-ca81-4809-b43d-3ac39a9917b7/queryworkbenches/70176ff5-d6e8-44ce-930b-f9acb05a84f3?ctid=048fe46d-80fb-4fda-be3c-f8ba7eb239ae","status":"verified","note":"Snapshot sintetico: 6 messaggi originali, 4 eventi distinti e 2 ripetizioni. Query salvate e risultati verificati; non e telemetria live."},
+    "round_2": {"label":"ControlRoom_SignalWatch","url":"https://app.fabric.microsoft.com/groups/6508c9c6-ca81-4809-b43d-3ac39a9917b7/kustodashboards/4fa723f2-1a79-4cd9-9ed6-fb519de9b13a?ctid=048fe46d-80fb-4fda-be3c-f8ba7eb239ae","status":"verified","note":"Real-Time Dashboard pubblicata con letture KQL: 6 sensori, origini, tensioni ed eta rispetto alle 09:04 UTC dello scenario. Auto-refresh disattivato."},
+    "round_3": {"label":"ControlRoom_RecoveryPlan","url":"https://app.fabric.microsoft.com/groups/6508c9c6-ca81-4809-b43d-3ac39a9917b7/pipelines/6c799694-e8b6-4f45-9718-0f765a0f6969?ctid=048fe46d-80fb-4fda-be3c-f8ba7eb239ae","status":"verified","note":"Bozza didattica: 3 placeholder Wait non collegati, non una pipeline di recovery funzionante. Prerequisiti e tempi simulati 40/30/20 sono nelle descrizioni, nella variabile ScenarioPlan e nella scheda 04 del Queryset ControlRoom_Evidence. Nessun run eseguito."},
+    "round_4": {"label":"ControlRoom_Freshness","url":"https://app.fabric.microsoft.com/groups/6508c9c6-ca81-4809-b43d-3ac39a9917b7/reports/34cba10d-fdc8-499d-9028-587caaf9c9c7?ctid=048fe46d-80fb-4fda-be3c-f8ba7eb239ae","status":"verified","note":"Report pubblicato e verificato con modello realmente Import: 6 osservazioni sintetiche, ritardo 4 minuti e SLA 2. Gli orari sono valori importati dello scenario, non metadati reali del refresh."},
+    "boss": {"label":"ControlRoom_ActionAudit","url":"https://app.fabric.microsoft.com/groups/6508c9c6-ca81-4809-b43d-3ac39a9917b7/queryworkbenches/3e3db7d9-4056-40f7-841b-8e42d90c8c78?ctid=048fe46d-80fb-4fda-be3c-f8ba7eb239ae","status":"verified","note":"Registro sintetico verificato: 3 azioni proposte, nessuna eseguita; delete-history ha approvazione pending. Non dimostra un firing di Activator o un workflow nativo di approvazione."}
+  }
+}

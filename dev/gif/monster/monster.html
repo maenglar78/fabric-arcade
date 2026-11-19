@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monster Breach — animation</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --danger:#ff5e57; --blood:#c0392b; --gold:#ffd166; --cyan:#55efc4;
+    --violet:#a29bfe; --deep:#6c5ce7; --bg:#0a0710; --card:#171021;
+    --pixel:'Press Start 2P', monospace; --main:'Inter', system-ui, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#05040a;margin:0;overflow:hidden}
+  #shot{width:340px;height:340px;overflow:hidden}
+  #stage{
+    position:relative;width:640px;height:640px;flex:0 0 auto;overflow:hidden;
+    transform:scale(0.53125);transform-origin:top left;
+    background:
+      radial-gradient(ellipse at 50% 6%, rgba(255,94,87,0.16) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 104%, rgba(108,92,231,0.20) 0%, transparent 60%),
+      var(--bg);
+    font-family:var(--main);color:#efeaf2;border-radius:14px;
+  }
+
+  /* ---------- Header ---------- */
+  #hd{position:absolute;top:24px;left:0;right:0;text-align:center;z-index:40}
+  #hd .kicker{font-family:var(--pixel);font-size:9px;letter-spacing:3px;color:#b58a8a;text-transform:uppercase}
+  #hd .title{font-family:var(--pixel);font-size:20px;color:var(--danger);margin-top:12px;
+    text-shadow:0 0 14px rgba(255,94,87,0.7)}
+  #caption{position:absolute;top:100px;left:0;right:0;text-align:center;z-index:40;
+    font-size:15px;font-weight:600;color:#e6dced;padding:0 40px;min-height:22px}
+
+  /* ---------- Counter chip ---------- */
+  #counter{position:absolute;top:146px;left:50%;transform:translateX(-50%);z-index:40;
+    display:flex;align-items:center;gap:10px;background:rgba(0,0,0,0.45);
+    border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:7px 16px;font-size:13px}
+  #counter .num{font-family:var(--pixel);font-size:15px;color:var(--danger);min-width:44px;text-align:right}
+  #counter .lbl{color:#b6aecb}
+
+  /* ---------- Boss ---------- */
+  #boss{position:absolute;top:184px;left:50%;transform:translateX(-50%);z-index:30;
+    width:200px;text-align:center}
+  #boss .face{font-size:58px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,94,87,0.6))}
+  #boss .name{font-family:var(--pixel);font-size:10px;color:#ffb3b0;margin-top:8px;letter-spacing:1px}
+  #hpwrap{margin:10px auto 0;width:190px;height:14px;border-radius:999px;
+    background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.14);overflow:hidden}
+  #hp{height:100%;width:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--danger),var(--blood))}
+  #boss .hplbl{font-size:10px;color:#c9a0a0;margin-top:5px;font-weight:600}
+  #puff{position:absolute;top:190px;left:50%;transform:translate(-50%,0);z-index:31;
+    font-size:70px;opacity:0}
+
+  /* ---------- Pipeline ---------- */
+  #pipe{position:absolute;top:360px;left:0;right:0;height:120px;z-index:20}
+  #wires{position:absolute;inset:0}
+  .node{position:absolute;transform:translate(-50%,-50%);width:104px;
+    background:linear-gradient(180deg,#211830,#160f22);
+    border:1px solid rgba(162,155,254,0.35);border-radius:12px;padding:10px 6px;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);opacity:0}
+  .node .ico{font-size:26px;line-height:1}
+  .node .lb{font-size:10px;color:#cdc6e6;margin-top:6px;font-weight:700}
+  .node.hot{border-color:var(--cyan);box-shadow:0 0 22px rgba(85,239,196,0.5)}
+  #packet{position:absolute;width:16px;height:16px;border-radius:50%;z-index:22;
+    background:radial-gradient(circle at 40% 35%, #fff, var(--cyan));
+    box-shadow:0 0 16px rgba(85,239,196,0.9);opacity:0;transform:translate(-50%,-50%)}
+
+  /* ---------- Crystals ---------- */
+  #crystals{position:absolute;bottom:92px;left:0;right:0;height:96px;z-index:18;
+    display:flex;align-items:flex-end;justify-content:center;gap:12px;padding:0 40px}
+  .crystal{position:relative;font-size:42px;line-height:1;transition:none}
+  .crystal .gem{display:block}
+  .crystal .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+    font-family:var(--pixel);font-size:7px;color:#ffd0cf;white-space:nowrap}
+
+  #rank{position:absolute;bottom:34px;left:0;right:0;text-align:center;z-index:35;
+    font-family:var(--pixel);font-size:15px;color:var(--gold);opacity:0;
+    text-shadow:0 0 16px rgba(255,209,102,0.85)}
+
+  #curtain{position:absolute;inset:0;background:#05040a;z-index:60;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="shot">
+<div id="stage">
+  <div id="hd">
+    <div class="kicker">Fabric Arcade · Data Factory</div>
+    <div class="title">MONSTER&nbsp;BREACH</div>
+  </div>
+  <div id="caption"></div>
+  <div id="counter"><span class="num" id="cnum">0/6</span><span class="lbl" id="clbl">crystals corrupted</span></div>
+
+  <div id="boss">
+    <div class="face">👑</div>
+    <div class="name">CORRUPTION KING</div>
+    <div id="hpwrap"><div id="hp"></div></div>
+    <div class="hplbl" id="hplbl">HP 100%</div>
+  </div>
+  <div id="puff">💥</div>
+
+  <div id="pipe">
+    <svg id="wires" width="640" height="120" viewBox="0 0 640 120"></svg>
+    <div id="packet"></div>
+  </div>
+
+  <div id="crystals"></div>
+
+  <div id="rank">🏆 MONSTER SLAYER</div>
+
+  <div id="curtain"></div>
+</div>
+</div>
+
+<script>
+// ---------- helpers ----------
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const seg=(x,a,b)=>clamp((x-a)/(b-a));
+const smooth=t=>t*t*(3-2*t);
+
+// ---------- pipeline nodes ----------
+const NODES=[
+  ["🗃","Source"],
+  ["🔍","Filter nulls"],
+  ["🧹","Dedup"],
+  ["💎","Clean sink"],
+];
+const NY=52;                       // node y within #pipe svg space (0..120)
+const NX=[92,248,404,560];         // node x centers (0..640)
+const pipe=document.getElementById('pipe');
+const nodeEls=[];
+NODES.forEach(([ico,lb],i)=>{
+  const d=document.createElement('div');
+  d.className='node';
+  d.style.left=NX[i]+'px';
+  d.style.top=NY+'px';
+  d.innerHTML=`<div class="ico">${ico}</div><div class="lb">${lb}</div>`;
+  pipe.appendChild(d);
+  nodeEls.push(d);
+});
+// wires between consecutive nodes
+const wires=document.getElementById('wires');
+let wh='';
+for(let i=0;i<NX.length-1;i++){
+  const x0=NX[i]+52, x1=NX[i+1]-52, len=x1-x0;
+  wh+=`<line x1="${x0}" y1="${NY}" x2="${x1}" y2="${NY}" stroke="#a29bfe" stroke-width="3" stroke-linecap="round" stroke-dasharray="${len}" stroke-dashoffset="${len}" opacity="0.8"/>`;
+}
+wires.innerHTML=wh;
+const wireEls=Array.from(wires.querySelectorAll('line'));
+const packet=document.getElementById('packet');
+
+// packet path: from first node to last node (pixel x along NY), y in stage = pipe.top(360)+NY
+const PATH_X0=NX[0], PATH_X1=NX[NX.length-1];
+const PATH_Y=360+NY;
+
+// ---------- crystals ----------
+const DEFECTS=["NULL","DUP","fmt","NULL","DUP","fmt"];
+const crEl=document.getElementById('crystals');
+const crystals=[];
+DEFECTS.forEach((tag)=>{
+  const c=document.createElement('div');
+  c.className='crystal';
+  c.innerHTML=`<div class="tag">${tag}</div><span class="gem">💎</span>`;
+  crEl.appendChild(c);
+  crystals.push(c);
+});
+const NCR=crystals.length;
+
+// ---------- elements ----------
+const cap=document.getElementById('caption');
+const cnum=document.getElementById('cnum');
+const clbl=document.getElementById('clbl');
+const hp=document.getElementById('hp');
+const hplbl=document.getElementById('hplbl');
+const bossEl=document.getElementById('boss');
+const puff=document.getElementById('puff');
+const rank=document.getElementById('rank');
+const curtain=document.getElementById('curtain');
+
+// ---------- deterministic renderer ----------
+// Phases:
+//  0.00-0.06 fade in
+//  0.05-0.26 crystals appear dirty + boss looms
+//  0.24-0.52 pipeline builds (nodes + wires draw)
+//  0.46-0.80 packets flow -> crystals cleaned one by one, HP drops
+//  0.74-0.88 boss defeated (puff)
+//  0.82-0.94 rank banner
+//  0.93-1.00 fade out (loop)
+function renderFrame(t){
+  // ----- crystals appear (dirty) -----
+  const appear=seg(t,0.05,0.26);
+  // cleaning progress during flow phase
+  const flow=seg(t,0.46,0.80);
+  const cleanedF=flow*NCR;                     // 0..NCR
+
+  crystals.forEach((c,i)=>{
+    const a=clamp(appear*NCR - i);
+    const cleaned=clamp(cleanedF - i);          // 0..1 for this crystal
+    // dirty shake before cleaned
+    const shakeAmp=(1-cleaned)*2.2;
+    const jitter=Math.sin((t*NCR*40)+(i*1.7))*shakeAmp;
+    const lift=lerp(0,-10,smooth(cleaned));
+    c.style.opacity=a.toFixed(3);
+    c.style.transform=`translate(${jitter.toFixed(2)}px,${lift.toFixed(1)}px) scale(${lerp(0.9,1,a).toFixed(3)})`;
+    // dirty 💎 = red/corrupted (hue-rotate) ; clean 💎 = bright cyan-blue + glow
+    const gem=c.querySelector('.gem');
+    if(cleaned>0.5){
+      gem.style.filter='drop-shadow(0 0 10px rgba(85,239,196,0.85)) saturate(1.25) brightness(1.1)';
+    }else{
+      gem.style.filter='hue-rotate(160deg) saturate(2.2) brightness(0.85) drop-shadow(0 0 6px rgba(255,94,87,0.5))';
+    }
+    const tag=c.querySelector('.tag');
+    tag.style.opacity=(1-smooth(cleaned)).toFixed(3);
+    if(cleaned>0.5){ tag.textContent='✓'; tag.style.color='var(--cyan)'; tag.style.opacity=smooth(clamp((cleaned-0.5)/0.4)).toFixed(3); }
+    else { tag.textContent=DEFECTS[i]; tag.style.color='#ffd0cf'; }
+  });
+
+  // ----- pipeline nodes -----
+  const build=seg(t,0.24,0.52);
+  nodeEls.forEach((n,i)=>{
+    const a=smooth(clamp(build*NODES.length - i));
+    n.style.opacity=a.toFixed(3);
+    n.style.transform=`translate(-50%,-50%) scale(${lerp(0.7,1,a).toFixed(3)})`;
+    n.classList.remove('hot');
+  });
+  // wires draw
+  wireEls.forEach((w,i)=>{
+    const len=parseFloat(w.getAttribute('stroke-dasharray'));
+    const a=smooth(clamp((build*NODES.length - i - 0.5)));
+    w.setAttribute('stroke-dashoffset',(len*(1-a)).toFixed(1));
+  });
+
+  // ----- packet flow -----
+  if(flow>0 && flow<1){
+    const passes=NCR;                 // one pass per crystal
+    const local=(flow*passes)%1;      // 0..1 within a pass
+    const idx=Math.floor(flow*passes);// which node is "hot"
+    const px=lerp(PATH_X0,PATH_X1,local);
+    packet.style.opacity=(local<0.96?1:0).toFixed(2);
+    packet.style.left=px.toFixed(1)+'px';
+    packet.style.top=PATH_Y.toFixed(1)+'px';
+    // light up the node the packet is passing
+    const hotNode=Math.min(NODES.length-1,Math.floor(local*NODES.length));
+    if(nodeEls[hotNode]) nodeEls[hotNode].classList.add('hot');
+  }else{
+    packet.style.opacity='0';
+  }
+
+  // ----- boss HP -----
+  const hpv=clamp(1-flow);                       // 100% -> 0%
+  hp.style.width=(hpv*100).toFixed(0)+'%';
+  hplbl.textContent='HP '+Math.round(hpv*100)+'%';
+  const bossAppear=smooth(seg(t,0.04,0.20));
+  const defeat=smooth(seg(t,0.74,0.86));
+  bossEl.style.opacity=(bossAppear*(1-defeat)).toFixed(3);
+  const wob=Math.sin(t*30)* (2+flow*4);          // shakes harder as HP falls
+  bossEl.style.transform=`translateX(-50%) translateX(${(wob*(1-defeat)).toFixed(2)}px) scale(${lerp(0.85,1,bossAppear)*lerp(1,0.4,defeat)})`;
+
+  // ----- puff on defeat -----
+  const puffV=seg(t,0.74,0.86);
+  puff.style.opacity=(Math.sin(puffV*Math.PI)).toFixed(3);
+  puff.style.transform=`translate(-50%,${lerp(0,-24,puffV).toFixed(0)}px) scale(${lerp(0.6,1.6,puffV).toFixed(2)})`;
+
+  // ----- rank -----
+  rank.style.opacity=smooth(seg(t,0.82,0.93)).toFixed(3);
+
+  // ----- counter -----
+  const corrupted=Math.max(0,NCR-Math.floor(cleanedF));
+  if(t<0.46){ cnum.textContent=Math.round(appear*NCR)+'/'+NCR; clbl.textContent='crystals corrupted'; cnum.style.color='var(--danger)'; }
+  else { const saved=Math.min(NCR,Math.floor(cleanedF)); cnum.textContent=saved+'/'+NCR; clbl.textContent='crystals saved'; cnum.style.color='var(--cyan)'; }
+
+  // ----- caption -----
+  let text='';
+  if(t<0.24) text='😈 The crystals are corrupted — nulls, dupes, bad schema';
+  else if(t<0.46) text='🔧 Build a real Data Factory pipeline to cleanse them';
+  else if(t<0.74) text='🧹 Each transformation defeats a data defect';
+  else if(t<0.90) text='💥 Corruption King down — data is pure';
+  else text='Modular pipelines, one epic ETL boss fight';
+  cap.textContent=text;
+
+  // ----- loop curtain -----
+  const fadeIn=1-seg(t,0.00,0.05);
+  const fadeOut=seg(t,0.94,1.0);
+  curtain.style.opacity=Math.max(fadeIn,fadeOut).toFixed(3);
+}
+
+window.renderFrame=renderFrame;
+window.TOTAL_FRAMES=90;
+
+let _start=null;
+const CYCLE=11000;
+function loop(ts){
+  if(_start===null)_start=ts;
+  const t=((ts-_start)%CYCLE)/CYCLE;
+  renderFrame(t);
+  requestAnimationFrame(loop);
+}
+if(!location.search.includes('static')) requestAnimationFrame(loop);
+renderFrame(0);
+</script>
+</body>
+</html>
