@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fabric-arcade"
-version = "0.7.0"
+version = "0.7.1"
 description = "🎮 Learn Microsoft Fabric by Playing - Gamified tutorials and demos"
 readme = "README.md"
 license = {text = "MIT"}
@@ -69,6 +69,7 @@ only-include = ["fabric_arcade", "catalog"]
 "catalog" = "fabric_arcade/_catalog"
 
 [tool.hatch.build]
+dev-mode-dirs = ["."]
 exclude = [
     "node_modules",
     "/catalog/blackout-milano/app",
