@@ -13,14 +13,14 @@ const utilizationSpec: VisualizationSpec = {
     {
       mark: { type: 'bar' },
       encoding: {
-        x: { field: 'seconds', type: 'ordinal', title: 'Fine intervallo di 30 s', sort: 'ascending' },
+        x: { field: 'seconds', type: 'ordinal', title: 'End of 30 s interval', sort: 'ascending' },
         xOffset: { field: 'strategy', sort: ['A', 'B', 'C'] },
-        y: { field: 'utilization', type: 'quantitative', title: 'Utilizzo CU (%) · F32', scale: { zero: true } },
-        color: { field: 'strategy', type: 'nominal', title: 'Risposta', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
+        y: { field: 'utilization', type: 'quantitative', title: 'CU utilization (%) · F32', scale: { zero: true } },
+        color: { field: 'strategy', type: 'nominal', title: 'Option', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
         tooltip: [
-          { field: 'strategy', type: 'nominal', title: 'Risposta' },
-          { field: 'seconds', type: 'ordinal', title: 'Secondi' },
-          { field: 'utilization', type: 'quantitative', title: 'Utilizzo CU (%)', format: '.2f' },
+          { field: 'strategy', type: 'nominal', title: 'Option' },
+          { field: 'seconds', type: 'ordinal', title: 'Seconds' },
+          { field: 'utilization', type: 'quantitative', title: 'CU utilization (%)', format: '.2f' },
         ],
       },
     },
@@ -38,12 +38,12 @@ const cumulativeSpec: VisualizationSpec = {
   height: 'container',
   mark: { type: 'line', point: true },
   encoding: {
-    x: { field: 'seconds', type: 'quantitative', title: 'Fine intervallo (s)' },
-    y: { field: 'cumulative', type: 'quantitative', title: 'CU(s) cumulativi', scale: { zero: true } },
-    color: { field: 'strategy', type: 'nominal', title: 'Risposta', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
+    x: { field: 'seconds', type: 'quantitative', title: 'Interval end (s)' },
+    y: { field: 'cumulative', type: 'quantitative', title: 'Cumulative CU(s)', scale: { zero: true } },
+    color: { field: 'strategy', type: 'nominal', title: 'Option', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
     tooltip: [
-      { field: 'strategy', type: 'nominal', title: 'Risposta' },
-      { field: 'seconds', type: 'quantitative', title: 'Secondi' },
+      { field: 'strategy', type: 'nominal', title: 'Option' },
+      { field: 'seconds', type: 'quantitative', title: 'Seconds' },
       { field: 'cumulative', type: 'quantitative', title: 'CU(s)' },
     ],
   },
@@ -55,22 +55,22 @@ const storageSpec: VisualizationSpec = {
   height: 'container',
   mark: { type: 'line', point: true },
   encoding: {
-    x: { field: 'day', type: 'quantitative', title: 'Giorno', axis: { tickMinStep: 1 } },
-    y: { field: 'gb', type: 'quantitative', title: 'Volume logico conservato (GB)', scale: { zero: true } },
-    color: { field: 'strategy', type: 'nominal', title: 'Risposta', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
+    x: { field: 'day', type: 'quantitative', title: 'Day', axis: { tickMinStep: 1 } },
+    y: { field: 'gb', type: 'quantitative', title: 'Retained logical volume (GB)', scale: { zero: true } },
+    color: { field: 'strategy', type: 'nominal', title: 'Option', sort: ['A', 'B', 'C'], legend: { orient: 'bottom', direction: 'horizontal', columns: 3 } },
     tooltip: [
-      { field: 'strategy', type: 'nominal', title: 'Risposta' },
-      { field: 'day', type: 'quantitative', title: 'Giorno' },
-      { field: 'gb', type: 'quantitative', title: 'GB logici', format: '.2f' },
+      { field: 'strategy', type: 'nominal', title: 'Option' },
+      { field: 'day', type: 'quantitative', title: 'Day' },
+      { field: 'gb', type: 'quantitative', title: 'Logical GB', format: '.2f' },
     ],
   },
 };
 
-const number = (value: number) => value.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const sources = [
-  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-compute-page', supports: 'utilizzo CU, timepoint di 30 secondi, durata e tempo di elaborazione; smoothing e throttling della capacità reale.' },
-  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-storage-page', supports: 'monitoraggio storage su 30 giorni e distinzione tra volume corrente e fatturabile.' },
-  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/licenses', supports: 'la SKU F32 offre 32 Capacity Units; CU non equivale a percentuale CPU.' },
+  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-compute-page', supports: 'CU utilization, 30-second timepoints, duration and processing time; real-capacity smoothing and throttling.' },
+  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-storage-page', supports: '30-day storage monitoring and current versus billable volume.' },
+  { url: 'https://learn.microsoft.com/en-us/fabric/enterprise/licenses', supports: 'F32 provides 32 Capacity Units; CU is not CPU percentage.' },
 ];
 
 export function CapacityLab({ roundId, optionId }: { roundId: RoundId; optionId: OptionId }) {
@@ -81,15 +81,15 @@ export function CapacityLab({ roundId, optionId }: { roundId: RoundId; optionId:
   const storage = storageLessons[roundId][optionId];
   const utilization = useMemo<DataTable>(() => ({
     columns: [
-      { name: 'strategy', displayName: 'Risposta' }, { name: 'seconds', displayName: 'Secondi' },
-      { name: 'utilization', displayName: 'Utilizzo CU (%)' },
+      { name: 'strategy', displayName: 'Option' }, { name: 'seconds', displayName: 'Seconds' },
+      { name: 'utilization', displayName: 'CU utilization (%)' },
     ],
     rows: options.flatMap(option => capacitySummary(lessons[roundId].options[option].cu).samples.map(sample =>
       [option, sample.seconds, sample.utilization])),
   }), [roundId]);
   const cumulative = useMemo<DataTable>(() => ({
     columns: [
-      { name: 'strategy', displayName: 'Risposta' }, { name: 'seconds', displayName: 'Secondi' },
+      { name: 'strategy', displayName: 'Option' }, { name: 'seconds', displayName: 'Seconds' },
       { name: 'cumulative', displayName: 'CU(s)' },
     ],
     rows: options.flatMap(option => {
@@ -102,46 +102,46 @@ export function CapacityLab({ roundId, optionId }: { roundId: RoundId; optionId:
   }), [roundId]);
   const storageData = useMemo<DataTable>(() => ({
     columns: [
-      { name: 'strategy', displayName: 'Risposta' }, { name: 'day', displayName: 'Giorno' },
-      { name: 'gb', displayName: 'GB logici' },
+      { name: 'strategy', displayName: 'Option' }, { name: 'day', displayName: 'Day' },
+      { name: 'gb', displayName: 'Logical GB' },
     ],
     rows: options.flatMap(option => Array.from({ length: storageHorizonDays + 1 }, (_, day) =>
       [option, day, projectStorage(option, day)])),
   }), []);
   const cards = [
-    ['SKU di riferimento', `${capacityReference.sku} · ${capacityReference.cu} CU`],
+    ['Reference SKU', `${capacityReference.sku} · ${capacityReference.cu} CU`],
     ['CU(s)', number(summary.total)],
-    ['Utilizzo medio', `${number(summary.averagePercent)}%`],
-    ['Picco medio su 30 s', `${number(summary.peakPercent30s)}%`],
-    ['Durata', `${summary.duration} s`],
+    ['Average utilization', `${number(summary.averagePercent)}%`],
+    ['Peak 30 s average', `${number(summary.peakPercent30s)}%`],
+    ['Duration', `${summary.duration} s`],
   ];
 
   return <section className="space-y-600" aria-label="Capacity Lab">
     <div className="rounded-2xl border border-primary/40 bg-primary/10 p-600">
-      <p className="font-semibold text-primary">CAPACITY LAB · COMPUTE E STORAGE SIMULATI</p>
+      <p className="font-semibold text-primary">CAPACITY LAB · SYNTHETIC COMPUTE AND STORAGE</p>
       <h2 className="mt-400 font-heading text-600 font-semibold leading-600">{lessons[roundId].principle}</h2>
-      <p className="mt-400 text-300 text-muted-foreground">Confrontiamo due aspetti della stessa decisione: il lavoro di elaborazione richiesto agli item Fabric e i dati che scegliamo di conservare. I grafici si ispirano alla Fabric Capacity Metrics app e mostrano 120 secondi su una capacità di riferimento F32, pari a 32 CU. Sono valori didattici, non consumi misurati né stime di costo. A, B e C sono scenari alternativi: non si sommano.</p>
+      <p className="mt-400 text-300 text-muted-foreground">Compare two aspects of the same decision: compute work required by Fabric items and the data you choose to retain. Inspired by the Fabric Capacity Metrics app, the charts show 120 seconds on an F32 reference capacity of 32 CU. All metrics are synthetic, not measured consumption or cost estimates. A, B and C are alternatives: do not add them together.</p>
     </div>
-    <section className="space-y-400" aria-label={`Metriche della risposta ${optionId}`}>
-      <h3 className="font-heading text-500 font-semibold">Risposta {optionId} · compute</h3>
+    <section className="space-y-400" aria-label={`Option metrics ${optionId}`}>
+      <h3 className="font-heading text-500 font-semibold">Option {optionId} · compute</h3>
       <dl className="grid gap-400 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map(([label, value]) => <div key={label} className="rounded-xl border bg-card p-400">
           <dt className="text-300 text-muted-foreground">{label}</dt>
           <dd className="mt-300 font-numeric text-600 font-semibold">{value}</dd>
         </div>)}
       </dl>
-      <p className="text-300 leading-400 text-muted-foreground">Le CU, Capacity Units, esprimono le risorse di elaborazione della capacità: non sono la percentuale di utilizzo di una CPU né l’energia disponibile a Milano. La media descrive l’intera finestra; il picco evidenzia l’intervallo più intenso. Il totale CU(s) misura invece il lavoro accumulato nel tempo.</p>
+      <p className="text-300 leading-400 text-muted-foreground">CU, Capacity Units, express capacity compute resources: not CPU utilization percentage or energy available in Milano. The average covers the full window; the peak highlights the busiest interval. Total CU(s) measures work accumulated over time.</p>
     </section>
     <div className="grid gap-600 lg:grid-cols-2">
       <div className="flex h-chart flex-col rounded-2xl border bg-card p-600">
-        <h3 className="mb-400 font-heading text-500">Utilizzo CU (%) · limite F32 al 100%</h3>
+        <h3 className="mb-400 font-heading text-500">CU utilization (%) · F32 limit at 100%</h3>
         <div className="flex min-h-0 flex-1 flex-col">
           <VegaVisual spec={utilizationSpec} data={utilization} theme={theme}
             onInteraction={events => setSelected(events.some(event => event.action === 'select'))} />
         </div>
       </div>
       <div className="flex h-chart flex-col rounded-2xl border bg-card p-600">
-        <h3 className="mb-400 font-heading text-500">Consumo cumulativo · CU(s)</h3>
+        <h3 className="mb-400 font-heading text-500">Cumulative consumption · CU(s)</h3>
         <div className="flex min-h-0 flex-1 flex-col">
           <VegaVisual spec={cumulativeSpec} data={cumulative} theme={theme}
             onInteraction={events => setSelected(events.some(event => event.action === 'select'))} />
@@ -149,20 +149,20 @@ export function CapacityLab({ roundId, optionId }: { roundId: RoundId; optionId:
       </div>
     </div>
     <p className="text-300 text-muted-foreground" aria-live="polite">
-      {selected ? 'Hai selezionato un punto del grafico. Clicca di nuovo per cancellare la selezione e confrontare gli altri valori.' : 'Le colonne mostrano quando si concentra il lavoro; le linee mostrano quanto lavoro si accumula. Confronta anche la tabella: un consumo inferiore non basta se la strategia non soddisfa il requisito del round.'}
+      {selected ? 'You selected a chart point. Click again to clear the selection and compare other values.' : 'Bars show when work is concentrated; lines show how much work accumulates. Also compare the table: lower consumption is not enough if the strategy fails the round requirement.'}
     </p>
     <details className="rounded-xl border p-400 text-300">
-      <summary className="cursor-pointer font-semibold">Come leggere compute e limite</summary>
-      <p className="mt-400">CU non significa CPU. Nel nostro modello Utilizzo = CU medi / 32 × 100: 16 CU medie corrispondono al 50% del riferimento F32. Ogni colonna raggruppa tre campioni di 10 secondi in un intervallo di 30 secondi, chiamato timepoint. Il picco percentuale è la più alta di queste medie; il picco originale su 10 secondi resta nella tabella e può raccontare un’intensità diversa.</p>
-      <p className="mt-400">CU(s) = somma(CU medi × 10 s). Per esempio, 8 CU medie per 10 secondi producono 80 CU(s). La linea cumulativa somma il lavoro fino a quel momento; il valore finale è il totale dei 120 secondi, non una durata aggiuntiva né una misura in euro.</p>
-      <p className="mt-400">La capacità reale gestisce anche distribuzione del consumo nel tempo, chiamata smoothing, eventuale riporto del consumo sui periodi successivi, limitazione delle richieste, chiamata throttling, e aumento automatico delle risorse, chiamato autoscale. Qui questi meccanismi non sono modellati; non separiamo neppure lavoro interattivo e in background perché i profili non lo descrivono. Per questo la sola linea del 100% non permette di dedurre se una capacità reale rallenterebbe le richieste.</p>
+      <summary className="cursor-pointer font-semibold">How to read compute and the limit</summary>
+      <p className="mt-400">CU does not mean CPU. In this model, utilization = average CU / 32 × 100: 16 average CU is 50% of the F32 reference. Each bar groups three 10-second samples into a 30-second timepoint. The percentage peak is the highest of these averages; the original 10-second peak remains in the table and may show a different intensity.</p>
+      <p className="mt-400">CU(s) = sum(average CU × 10 s). For example, 8 average CU for 10 seconds produces 80 CU(s). The cumulative line adds work up to that point; its final value totals the 120 seconds, not additional duration or a currency amount.</p>
+      <p className="mt-400">Real capacity also handles smoothing of consumption over time, carryforward into later periods, request throttling and autoscale. These mechanisms are not modeled here. Interactive and background work are not separated because the profiles do not describe them. The 100% line alone therefore cannot predict whether a real capacity would delay requests.</p>
     </details>
     <div className="overflow-auto rounded-2xl border bg-card">
       <table className="w-full text-left text-400">
-        <caption className="p-400 text-left font-semibold">Riepilogo compute · profili simulati</caption>
+        <caption className="p-400 text-left font-semibold">Compute summary · synthetic profiles</caption>
         <thead className="bg-muted"><tr>
-          <th className="p-400">Risposta</th><th className="p-400">Media (%)</th><th className="p-400">Picco 30 s (%)</th>
-          <th className="p-400">Picco 10 s (CU)</th><th className="p-400">Totale CU(s)</th>
+          <th className="p-400">Option</th><th className="p-400">Average (%)</th><th className="p-400">Peak 30 s (%)</th>
+          <th className="p-400">Peak 10 s (CU)</th><th className="p-400">Total CU(s)</th>
         </tr></thead>
         <tbody>{summaries.map(row => <tr key={row.option} className={`border-t ${row.option === optionId ? 'bg-primary/10' : ''}`}>
           <th className="p-400">{row.option}</th><td className="p-400 font-numeric">{number(row.averagePercent)}</td>
@@ -171,31 +171,31 @@ export function CapacityLab({ roundId, optionId }: { roundId: RoundId; optionId:
         </tr>)}</tbody>
       </table>
     </div>
-    <section className="space-y-400 rounded-2xl border bg-card p-600" aria-label={`Storage della risposta ${optionId}`}>
-      <p className="text-300 font-semibold text-primary">STORAGE · COSA CONSERVIAMO E PERCHÉ</p>
-      <h3 className="font-heading text-500 font-semibold">Risposta {optionId} · dati, storia e prove</h3>
+    <section className="space-y-400 rounded-2xl border bg-card p-600" aria-label={`Option storage ${optionId}`}>
+      <p className="text-300 font-semibold text-primary">STORAGE · WHAT TO RETAIN AND WHY</p>
+      <h3 className="font-heading text-500 font-semibold">Option {optionId} · data, history and evidence</h3>
       <p>{storage.keep}</p>
       <p className="text-muted-foreground">{storage.tradeoff}</p>
       {roundId === 'round_1' ? <>
         <div className="flex h-chart flex-col rounded-xl border p-400">
-          <h4 className="mb-400 font-heading text-500">Volume logico conservato · 30 giorni</h4>
+          <h4 className="mb-400 font-heading text-500">Retained logical volume · 30 days</h4>
           <div className="flex min-h-0 flex-1 flex-col">
             <VegaVisual spec={storageSpec} data={storageData} theme={theme} />
           </div>
         </div>
         <details className="rounded-xl border p-400 text-300">
-          <summary className="cursor-pointer font-semibold">Ipotesi di storage e retention · risposta {optionId}</summary>
-          <p className="mt-400">La retention è il periodo per cui scegliamo di conservare un insieme di dati. Il grafico parte da zero e aggiunge ogni giorno i nuovi dati, mentre quelli arrivati prima della finestra di conservazione scadono. Usiamo ipotesi illustrative: 100 GB/giorno di raw, cioè messaggi originali; 25 GB/giorno di dati con formato uniforme; 23,25 GB/giorno dopo l’eliminazione delle copie; 2 GB/giorno di riepiloghi e 5 GB/giorno di dettaglio critico. Non ricaviamo questi volumi dai 28.000 eventi/s: per farlo servirebbe anche la dimensione di ogni evento.</p>
+          <summary className="cursor-pointer font-semibold">Storage and retention assumptions · option {optionId}</summary>
+          <p className="mt-400">Retention is how long a dataset is kept. Starting at zero, the chart adds new data each day while data older than the retention window expires. Illustrative assumptions: 100 GB/day of raw messages; 25 GB/day of normalized data; 23.25 GB/day after deduplication; 2 GB/day of summaries and 5 GB/day of critical detail. These volumes are not derived from 28,000 events/s: that would also require event size.</p>
           <ul className="mt-400 space-y-300">{storageModels[optionId].map(dataset => <li key={dataset.name}>
-            {dataset.name}: {number(dataset.dailyGb)} GB/giorno, {dataset.retentionDays} giorni di retention.
+            {dataset.name}: {number(dataset.dailyGb)} GB/day, {dataset.retentionDays} days of retention.
           </li>)}</ul>
-          <p className="mt-400">Per ogni insieme di dati: GB conservati al giorno d = GB/giorno × min(d, retention). Con 25 GB al giorno conservati per sette giorni, dopo sette giorni il modello mantiene 175 GB: ai nuovi ingressi corrisponde la scadenza dei più vecchi. Sommiamo i dati delle tabelle e dei risultati materializzati mantenuti. I CU non determinano questi volumi; retention zero esclude il grezzo dal volume persistente del modello.</p>
-          <p className="mt-400">Il grafico rappresenta GB logici ipotizzati, non una misura dello spazio occupato né una fattura. Sono esclusi compressione, indici, cache, spazio aggiuntivo di gestione e tempi effettivi di cancellazione. Nella Metrics app Current storage indica il volume corrente e Billable storage quello fatturabile: i dati cancellati ma ancora recuperabili, chiamati soft-deleted, possono restare fatturabili. Non convertiamo il grafico in prezzi.</p>
+          <p className="mt-400">For each dataset: retained GB on day d = GB/day × min(d, retention). At 25 GB/day retained for seven days, the model holds 175 GB after day seven: new arrivals replace expiring data. Sum retained tables and materialized results. CU does not determine these volumes; zero retention excludes raw data from persistent modeled volume.</p>
+          <p className="mt-400">The chart shows assumed logical GB, not measured space or a bill. Compression, indexes, cache, management overhead and actual deletion timing are excluded. In the Metrics app, Current storage is current volume and Billable storage is billable volume: recoverable soft-deleted data can remain billable. The chart is not converted into prices.</p>
         </details>
-      </> : <p className="text-300 text-muted-foreground">Non assegniamo GB arbitrari a questa scelta: per calcolarli servono dimensione dei risultati, frequenza delle esecuzioni e retention, cioè periodo di conservazione. Il consumo CU misura il lavoro di elaborazione e non basta a ricavare lo spazio occupato. In un ambiente operativo confronteremmo volume corrente e fatturabile nella pagina Storage della Metrics app.</p>}
+      </> : <p className="text-300 text-muted-foreground">No arbitrary GB are assigned to this choice: calculation requires result size, execution frequency and retention. CU measures compute work and cannot determine storage space. In an operational environment, compare current and billable volume on the Metrics app Storage page.</p>}
     </section>
     <details className="rounded-xl border p-400 text-300">
-      <summary className="cursor-pointer font-semibold text-primary">Fonti · metriche, SKU e storage</summary>
+      <summary className="cursor-pointer font-semibold text-primary">Sources · metrics, SKU and storage</summary>
       {sources.map(source => <a key={source.url} className="mt-400 block break-all text-primary underline" href={source.url} target="_blank" rel="noreferrer">
         Source: official - {source.url} - supports: {source.supports}
       </a>)}

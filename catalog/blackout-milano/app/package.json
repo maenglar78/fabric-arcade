@@ -17,7 +17,7 @@
   },
   "scripts": {
     "pretypecheck": "python scripts/sync_game.py && node scripts/build-architectures.mjs",
-    "pretest": "python scripts/sync_game.py && node scripts/build-architectures.mjs && node scripts/sync-control-room.mjs --check",
+    "pretest": "python scripts/sync_game.py && node scripts/build-architectures.mjs",
     "polls:sync": "node scripts/sync-control-room.mjs",
     "polls:check": "node scripts/sync-control-room.mjs --check",
     "evidence:check": "node scripts/check-control-room-evidence.mjs",

@@ -5,10 +5,10 @@ import { lessons, summarizeCu } from './teaching';
 describe('shared presenter session', () => {
   it('gates teaching and choices until the vote is resolved', () => {
     const game = new PresenterSession();
-    expect(() => game.navigate('teaching')).toThrow('Chiudere il voto');
-    expect(() => game.navigate('capacity')).toThrow('Chiudere il voto');
-    expect(() => game.choose('B')).toThrow('Aprire il voto');
-    expect(() => game.nextRound()).toThrow('Completare');
+    expect(() => game.navigate('teaching')).toThrow('Make your decision');
+    expect(() => game.navigate('capacity')).toThrow('Make your decision');
+    expect(() => game.choose('B')).toThrow('Select Make a decision');
+    expect(() => game.nextRound()).toThrow('Complete');
   });
 
   it('preserves session and score and never resumes through navigation', () => {
@@ -43,7 +43,7 @@ describe('shared presenter session', () => {
     expect(game.remainingMs).toBe(0);
     expect(game.running).toBe(false);
     expect(game.result).toBeUndefined();
-    expect(() => game.resume()).toThrow('Riprendere');
+    expect(() => game.resume()).toThrow('Resume');
   });
 
   it('reaches 500 with BCACB and starts the boss with 90 seconds', () => {
@@ -57,7 +57,7 @@ describe('shared presenter session', () => {
     expect(game.completed).toBe(true);
     expect(game.state.score).toBe(500);
     expect(game.judge.rank(game.id).rankName).toBe('Guardian of the Grid');
-    expect(() => game.nextRound()).toThrow('Completare');
+    expect(() => game.nextRound()).toThrow('Complete');
   });
 
   const paths = options.flatMap((a) => options.flatMap((b) =>
@@ -127,12 +127,12 @@ describe('all fifteen teaching cases', () => {
       .toBeGreaterThan(summarizeCu(lessons.round_1.options.A.cu).total);
     expect(summarizeCu(lessons.round_1.options.B.cu).total)
       .toBeGreaterThan(summarizeCu(lessons.round_1.options.C.cu).total);
-    expect(lessons.round_1.principle).toContain('Non sempre vince la scelta che consuma meno');
+    expect(lessons.round_1.principle).toContain('The lowest consumption does not always win');
     expect(lessons.round_1.options.A.items).toEqual(lessons.round_1.options.B.items);
     expect(lessons.round_1.options.C.items).toEqual(lessons.round_1.options.B.items);
   });
   it.each([[], [NaN], Array(12).fill(-1), Array(12).fill(Infinity)])(
     'rejects malformed or negative synthetic profiles',
-    (...values) => expect(() => summarizeCu(values)).toThrow('12 medie'),
+    (...values) => expect(() => summarizeCu(values)).toThrow('12 finite'),
   );
 });

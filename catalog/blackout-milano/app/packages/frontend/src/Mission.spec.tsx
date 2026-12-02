@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LegacyApp as App } from './App';
+import App from './App';
 import { gameData, options, rounds, type RoundId } from './game';
 import { roundStories } from './round-stories';
 
 const best = ['B', 'C', 'A', 'C', 'B'] as const;
 
 function enter() {
-  fireEvent.click(screen.getByRole('button', { name: 'Entra nella Control Room' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Enter the Control Room' }));
 }
 
 function advance(seconds: number) {
@@ -18,9 +18,9 @@ function enterRound(round: RoundId) {
   render(<App />);
   enter();
   for (let index = 0; index < rounds.indexOf(round); index++) {
-    fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
-    fireEvent.click(screen.getByRole('button', { name: `Applica risposta ${best[index]}` }));
-    fireEvent.click(screen.getByRole('button', { name: 'Prossimo round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a decision' }));
+    fireEvent.click(screen.getByRole('button', { name: `Choose option ${best[index]}` }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Next round' })[0]);
   }
 }
 
@@ -29,22 +29,25 @@ describe('mission briefing and five round narratives', () => {
 
   it('starts on a briefing with the role, location, tools and rules, without answers', () => {
     render(<App />);
-    const briefing = screen.getByRole('region', { name: 'Briefing di missione' });
-    for (const title of ['Chi siamo', 'Dove ci troviamo', 'La nostra missione']) {
+    const briefing = screen.getByRole('region', { name: 'Mission briefing' });
+    expect(briefing).toHaveTextContent('This is a single-player mission.');
+    expect(briefing).toHaveTextContent('Gameplay does not require executing any workload.');
+    expect(briefing).toHaveTextContent('All scenario data and metrics are synthetic');
+    for (const title of ['Your role', 'Your location', 'Your mission']) {
       expect(within(briefing).getByRole('heading', { name: title })).toBeVisible();
     }
-    const architecture = within(briefing).getByRole('region', { name: 'Architettura Fabric di riferimento' });
+    const architecture = within(briefing).getByRole('region', { name: 'Reference Fabric architecture' });
     for (const name of ['MilanoGridStream', 'MilanoGrid_EH', 'GridOperations', 'EmergencyAnalysis',
       'MilanoGrid_LH', 'PlanRecovery', 'ValidateRecoveryStep', 'AllocateEmergencyPower',
       'MilanoEmergencyRecovery', 'BlackoutCommander', 'MilanoContainment', 'ValidateActionPolicy']) {
       expect(architecture).toHaveTextContent(name);
     }
-    expect(architecture).toHaveTextContent('raccolta dei segnali, analisi e coordinamento degli interventi');
-    expect(architecture).toHaveTextContent('dove richiedere un’approvazione umana');
+    expect(architecture).toHaveTextContent('signal collection, analysis and intervention coordination');
+    expect(architecture).toHaveTextContent('where to require human approval');
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Apri voto' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/100 punti|70 punti|40 punti|500\/500/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Dietro la decisione' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Make a decision' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/100 points|70 points|40 points|500\/500/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Behind the decision' })).toBeDisabled();
     enter();
     expect(screen.getByRole('heading', { name: roundStories.round_1.title })).toBeVisible();
     expect(screen.getByRole('timer')).toHaveTextContent('07:00');
@@ -53,17 +56,18 @@ describe('mission briefing and five round narratives', () => {
 
   it('explains the scenario and Fabric responsibilities without relying on unexplained asset terminology', () => {
     render(<App />);
-    const briefing = screen.getByRole('region', { name: 'Briefing di missione' });
-    const architecture = within(briefing).getByRole('region', { name: 'Architettura Fabric di riferimento' });
-    expect(briefing).toHaveTextContent('vincerà l’opzione più votata');
-    expect(briefing).toHaveTextContent('alcuni quartieri restano al buio');
-    expect(architecture).toHaveTextContent('L’Eventhouse ospita il database');
-    expect(architecture).toHaveTextContent('query, cioè richieste di analisi sui dati');
-    expect(architecture).toHaveTextContent('componenti della rete');
-    expect(architecture).toHaveTextContent('le condizioni necessarie per ogni passaggio');
-    expect(architecture).toHaveTextContent('Anche ricevere una notifica è diverso dall’approvare un’azione');
+    const briefing = screen.getByRole('region', { name: 'Mission briefing' });
+    const architecture = within(briefing).getByRole('region', { name: 'Reference Fabric architecture' });
+    expect(briefing).toHaveTextContent('You choose each strategy yourself');
+    expect(briefing).not.toHaveTextContent(/majority|vote|presenter|workshop|Vevox|\bWPC\b|Evidence-Led|backup/i);
+    expect(briefing).toHaveTextContent('some districts are dark');
+    expect(architecture).toHaveTextContent('The Eventhouse hosts the KQL database');
+    expect(architecture).toHaveTextContent('queries: requests to analyze data');
+    expect(architecture).toHaveTextContent('grid components');
+    expect(architecture).toHaveTextContent('required conditions for each step');
+    expect(architecture).toHaveTextContent('Receiving a notification is not approving an action');
     expect(briefing).not.toHaveTextContent('Il Lakehouse conserva asset, dipendenze e piani');
-    expect(screen.queryByRole('button', { name: 'Apri voto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make a decision' })).not.toBeInTheDocument();
   });
 
   it('includes original decorative Milan landmarks without external imagery', () => {
@@ -77,66 +81,43 @@ describe('mission briefing and five round narratives', () => {
     }
   });
 
-  it.each(rounds)('%s does not autoplay, supports manual steps and labels the animation as symbolic', round => {
+  it.each(rounds)('%s autoplays the three narrative stages without playback controls', round => {
     vi.useFakeTimers();
     enterRound(round);
     const story = roundStories[round];
-    advance(7);
-    const region = screen.getByRole('region', { name: `Scenario del round ${rounds.indexOf(round) + 1}` });
+    expect(document.body).not.toHaveTextContent(/majority|vote|presenter|workshop|Vevox|\bWPC\b|Evidence-Led|backup/i);
+    const region = screen.getByRole('region', { name: `Round scenario ${rounds.indexOf(round) + 1}` });
     expect(within(region).getByRole('heading', { name: story.frames[0].title })).toBeVisible();
-    expect(region).toHaveTextContent('Animazione simbolica, non un filmato né telemetria reale');
-    fireEvent.click(screen.getByRole('button', { name: 'Passaggio successivo' }));
+    expect(region).not.toHaveTextContent('Animazione simbolica, non un filmato né telemetria reale');
+    expect(screen.queryByRole('button', { name: 'Riproduci simulazione' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Passaggio successivo' })).not.toBeInTheDocument();
+    advance(6);
     expect(within(region).getByRole('heading', { name: story.frames[1].title })).toBeVisible();
     for (const card of story.cards) expect(region).toHaveTextContent(card.states[1]);
-    fireEvent.click(screen.getByRole('button', { name: 'Passaggio successivo' }));
+    advance(6);
     expect(within(region).getByRole('heading', { name: story.frames[2].title })).toBeVisible();
     for (const card of story.cards) expect(region).toHaveTextContent(card.states[2]);
-    expect(screen.getByRole('button', { name: 'Passaggio successivo' })).toBeDisabled();
     expect(screen.getByRole('timer')).toHaveTextContent(round === 'boss' ? '01:30' : '07:00');
-    fireEvent.click(screen.getByRole('button', { name: 'Ricomincia' }));
-    expect(within(region).getByRole('heading', { name: story.frames[0].title })).toBeVisible();
   });
 
-  it.each(rounds)('%s plays three stages, pauses/resumes and stops automatically at 18 seconds', round => {
+  it.each(rounds)('%s loops automatically every 18 seconds', round => {
     vi.useFakeTimers();
     enterRound(round);
     const story = roundStories[round];
-    fireEvent.click(screen.getByRole('button', { name: 'Riproduci simulazione' }));
-    advance(6);
-    expect(screen.getByRole('heading', { name: story.frames[1].title })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Pausa simulazione' }));
-    advance(4);
-    expect(screen.getByRole('progressbar', { name: 'Avanzamento della simulazione' })).toHaveAttribute('value', '6');
-    fireEvent.click(screen.getByRole('button', { name: 'Riproduci simulazione' }));
-    advance(12);
-    expect(screen.getByRole('progressbar', { name: 'Avanzamento della simulazione' })).toHaveAttribute('value', '18');
-    expect(screen.getByRole('button', { name: 'Riproduci simulazione' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: story.frames[2].title })).toBeVisible();
+    advance(18);
+    expect(screen.getByRole('progressbar', { name: 'Simulation progress' })).toHaveAttribute('value', '0');
+    expect(screen.getByRole('heading', { name: story.frames[0].title })).toBeVisible();
     expect(screen.getByRole('timer')).toHaveTextContent(round === 'boss' ? '01:30' : '07:00');
-    fireEvent.click(screen.getByRole('button', { name: 'Riproduci simulazione' }));
-    expect(screen.getByRole('progressbar', { name: 'Avanzamento della simulazione' })).toHaveAttribute('value', '0');
   });
 
-  it.each(rounds)('%s pauses for scene controls and stops playback when the timer or vote starts', round => {
+  it.each(rounds)('%s keeps the round timer paused during autoplay and stops playback when the vote starts', round => {
     vi.useFakeTimers();
     enterRound(round);
-    fireEvent.click(screen.getByRole('button', { name: 'Riprendi' }));
-    advance(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Riproduci simulazione' }));
     const paused = screen.getByRole('timer').textContent;
     advance(3);
     expect(screen.getByRole('timer')).toHaveTextContent(paused!);
-    fireEvent.click(screen.getByRole('button', { name: 'Riprendi' }));
-    expect(screen.getByRole('button', { name: 'Riproduci simulazione' })).toBeVisible();
-    advance(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Passaggio successivo' }));
-    const afterStep = screen.getByRole('timer').textContent;
-    advance(2);
-    expect(screen.getByRole('timer')).toHaveTextContent(afterStep!);
-    fireEvent.click(screen.getByRole('button', { name: 'Riproduci simulazione' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
-    expect(screen.getByRole('button', { name: 'Riproduci simulazione' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Applica risposta B' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Make a decision' }));
+    expect(screen.getByRole('button', { name: 'Choose option B' })).toBeEnabled();
     expect(screen.getByTestId('score')).toHaveTextContent(`${rounds.indexOf(round) * 100} / 500`);
   });
 
@@ -144,17 +125,17 @@ describe('mission briefing and five round narratives', () => {
     vi.useFakeTimers();
     render(<App />);
     enter();
-    fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Applica risposta B' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Riprendi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a decision' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose option B' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
     advance(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Briefing di missione' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mission briefing' }));
     advance(10);
     enter();
     expect(screen.getByTestId('score')).toHaveTextContent('100 / 500');
     expect(screen.getByRole('timer')).toHaveTextContent('06:58');
-    expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent('RISPOSTA B');
-    expect(screen.getByRole('button', { name: 'Riprendi' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent('OPTION B');
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeVisible();
   });
 
   it('uses the revised incident, labels and consequences consistently without changing option identities or scores', () => {
@@ -164,26 +145,34 @@ describe('mission briefing and five round narratives', () => {
       const story = roundStories[round];
       expect(screen.getByRole('heading', { level: 1, name: story.title })).toBeVisible();
       expect(screen.getByText(story.incident)).toBeVisible();
-      expect(screen.getAllByRole('region', { name: /^Scenario del round / })).toHaveLength(1);
-      expect(screen.getByRole('region', { name: `Scenario del round ${index + 1}` })).toHaveTextContent(story.heading);
+      expect(screen.getAllByRole('region', { name: /^Round scenario / })).toHaveLength(1);
+      expect(screen.getByRole('region', { name: `Round scenario ${index + 1}` })).toHaveTextContent(story.heading);
       expect(screen.getByRole('heading', { name: story.question })).toBeVisible();
       expect(screen.getByRole('heading', { name: story.frames[0].title })).toBeVisible();
-      expect(screen.getByRole('progressbar', { name: 'Avanzamento della simulazione' })).toHaveAttribute('value', '0');
-      expect(screen.getByRole('button', { name: 'Riproduci simulazione' })).toBeVisible();
+      expect(screen.getByRole('progressbar', { name: 'Simulation progress' })).toHaveAttribute('value', '0');
+      expect(screen.queryByRole('button', { name: 'Riproduci simulazione' })).not.toBeInTheDocument();
       for (const option of options) {
-        const button = screen.getByRole('button', { name: `Applica risposta ${option}` });
+        const button = screen.getByRole('button', { name: `Choose option ${option}` });
         expect(button).toHaveTextContent(story.optionLabels[option]);
         expect(button).toHaveAccessibleDescription(`${story.optionLabels[option]} ${story.optionHints[option]}`);
-        expect(button).not.toHaveTextContent(/punti/);
+        expect(button).not.toHaveTextContent(/points/);
       }
-      fireEvent.click(screen.getByRole('button', { name: 'Passaggio successivo' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
-      fireEvent.click(screen.getByRole('button', { name: `Applica risposta ${best[index]}` }));
+      fireEvent.click(screen.getByRole('button', { name: 'Make a decision' }));
+      fireEvent.click(screen.getByRole('button', { name: `Choose option ${best[index]}` }));
       expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent(story.optionConsequences[best[index]]);
-      if (index < 4) fireEvent.click(screen.getByRole('button', { name: 'Prossimo round' }));
+      if (index < 4) fireEvent.click(screen.getAllByRole('button', { name: 'Next round' })[0]);
     }
     expect(screen.getByTestId('score')).toHaveTextContent('500 / 500');
     expect(screen.getByRole('timer')).toHaveTextContent('01:30');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show final result' })[0]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Guardian of the Grid' })).toBeVisible();
+    expect(screen.getByTestId('final-score')).toHaveTextContent('500 / 500');
+    expect(screen.getByRole('region', { name: 'Mission completed' })).toHaveTextContent(
+      'Milano is stabilized, essential services remain operational and the complete incident sequence is available for analysis.',
+    );
+    expect(screen.getByRole('region', { name: 'Mission completed' }).querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(screen.getByText('200–249')).toBeVisible();
+    expect(screen.getByText('450–500')).toBeVisible();
   });
 
   it('covers exactly five distinct stories with three frames, three observations and fifteen hints', () => {
@@ -200,30 +189,33 @@ describe('mission briefing and five round narratives', () => {
       expect(Object.keys(story.optionLabels).sort()).toEqual(options);
       expect(Object.keys(story.optionConsequences).sort()).toEqual(options);
       for (const option of options) {
-        expect(story.optionLabels[option]).not.toMatch(/punti|100\/500|risposta corretta/i);
-        expect(story.optionHints[option]).not.toMatch(/punti|100\/500|risposta corretta/i);
+        expect(story.optionLabels[option]).not.toMatch(/points|100\/500|risposta corretta/i);
+        expect(story.optionHints[option]).not.toMatch(/points|100\/500|risposta corretta/i);
         expect(story.optionConsequences[option]).not.toBe(gameData.content[round].options[option].motivo);
       }
     }
-    expect(roundStories.round_4.decision).toContain('non sono CU Fabric');
-    expect(roundStories.boss.closing).toContain('Una notifica non equivale a un’approvazione');
+    expect(roundStories.round_4.decision).toContain('outcome that should guide');
+    expect(roundStories.boss.closing).toBe('');
   });
 
   it('explains technical choices and preserves the distinction between energy, compute and authorization', () => {
-    expect(roundStories.round_1.problem).toContain('orari, chiamati timestamp');
-    expect(roundStories.round_1.optionHints.A).toContain('trasforma i messaggi all’arrivo');
-    expect(roundStories.round_1.optionHints.B).toContain('conserva i messaggi originali');
-    expect(roundStories.round_1.optionHints.C).toContain('intervalli di 10 secondi');
-    expect(roundStories.round_2.optionHints.A).toContain('non garantisce');
-    expect(roundStories.round_2.optionHints.B).toContain('assegnare fiducia');
-    expect(roundStories.round_2.optionHints.C).toContain('origini indipendenti');
-    expect(roundStories.round_3.optionHints.A).toContain('uno alla volta');
-    expect(roundStories.round_3.optionHints.B).toContain('fino a tre');
-    expect(roundStories.round_3.optionHints.C).toContain('componenti da cui quei servizi dipendono');
-    expect(roundStories.round_4.decision).toContain('funzione obiettivo, cioè il criterio');
-    expect(roundStories.round_4.decision).toContain('non sono CU Fabric');
-    expect(roundStories.boss.situation).toContain('distinto dalle metriche CU');
-    expect(roundStories.boss.optionHints.B).toContain('cioè in attesa di approvazione');
-    expect(roundStories.boss.optionHints.C).toContain('prima dell’avvio della pipeline');
+    expect(roundStories.round_1.problem).toContain('orderly, timely reads');
+    expect(roundStories.round_1.problem).toContain('revisit the received data');
+    expect(roundStories.round_1.question).toBe(
+      'How will you organize ingestion, retention and operational reads?',
+    );
+    expect(roundStories.round_1.optionHints.A).toContain('transforms incoming messages');
+    expect(roundStories.round_1.optionHints.B).toContain('retains original messages');
+    expect(roundStories.round_1.optionHints.C).toContain('10-second intervals');
+    expect(roundStories.round_2.optionHints.A).toContain('matching readings');
+    expect(roundStories.round_2.optionHints.B).toContain('reported correctly');
+    expect(roundStories.round_2.optionHints.C).toContain('separate origins');
+    expect(roundStories.round_3.optionHints.A).toContain('before proceeding');
+    expect(roundStories.round_3.optionHints.B).toContain('up to three');
+    expect(roundStories.round_3.optionHints.C).toContain('all their dependencies');
+    expect(roundStories.round_4.decision).toContain('the outcome that should guide');
+    expect(roundStories.boss.situation).toContain('90 seconds');
+    expect(roundStories.boss.optionHints.B).toContain('pending');
+    expect(roundStories.boss.optionHints.C).toContain('reserve and demand limit');
   });
 });

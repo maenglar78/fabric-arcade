@@ -1,0 +1,117 @@
+{
+  "snapshot": "2026-11-11T09:04:00Z",
+  "tables": [
+    {
+      "name": "ControlRoom_Raw",
+      "schema": "EventId:string,Provider:string,ProviderTimestamp:string,DeclaredOffsetMinutes:int,ReceivedTime:datetime,Payload:string",
+      "rows": [
+        ["E001", "provider-A", "2026-11-11T09:03:20Z", 0, "2026-11-11T09:03:21Z", "{\"event\":\"E001\",\"time\":\"2026-11-11T09:03:20Z\",\"voltage\":182}"],
+        ["E001", "provider-A", "2026-11-11T09:03:20Z", 0, "2026-11-11T09:03:21Z", "{\"event\":\"E001\",\"time\":\"2026-11-11T09:03:20Z\",\"voltage\":182}"],
+        ["E002", "provider-B", "2026/11/11 10:03:25", 60, "2026-11-11T09:03:26Z", "{\"event\":\"E002\",\"time\":\"2026/11/11 10:03:25\",\"voltage\":185}"],
+        ["E002", "provider-B", "2026/11/11 10:03:25", 60, "2026-11-11T09:03:26Z", "{\"event\":\"E002\",\"time\":\"2026/11/11 10:03:25\",\"voltage\":185}"],
+        ["E003", "provider-A", "2026-11-11T09:03:40Z", 0, "2026-11-11T09:03:41Z", "{\"event\":\"E003\",\"time\":\"2026-11-11T09:03:40Z\",\"voltage\":188}"],
+        ["E004", "provider-B", "2026/11/11 10:03:45", 60, "2026-11-11T09:03:46Z", "{\"event\":\"E004\",\"time\":\"2026/11/11 10:03:45\",\"voltage\":230}"]
+      ]
+    },
+    {
+      "name": "ControlRoom_Signals",
+      "schema": "Area:string,SensorId:string,OriginId:string,EventTime:datetime,Voltage:int",
+      "rows": [
+        ["North", "N1", "gateway-A", "2026-11-11T09:03:20Z", 182],
+        ["North", "N2", "gateway-B", "2026-11-11T09:03:40Z", 185],
+        ["Centre", "C1", "gateway-C", "2026-11-11T09:03:25Z", 180],
+        ["Centre", "C2", "gateway-C", "2026-11-11T09:03:35Z", 183],
+        ["South", "S1", "gateway-D", "2026-11-11T08:55:00Z", 181],
+        ["South", "S2", "gateway-E", "2026-11-11T09:04:00Z", 230]
+      ]
+    },
+    {
+      "name": "ControlRoom_RecoveryOrderV3",
+      "schema": "Step:long,AssetId:string,AssetName:string,DependsOn:string,PreVoteState:string,PostVoteState:string,ReadyAfterDependencies:bool",
+      "rows": [
+        [1, "backbone", "Aurora Backbone", "none", "offline", "online", true],
+        [2, "hospital", "Aurora Hospital", "backbone", "waiting", "online", true],
+        [3, "metro", "Stella Metro", "backbone", "waiting", "online", true],
+        [4, "clinic", "Luna Clinic", "backbone", "waiting", "online", true],
+        [5, "comms", "Vega Emergency Radio", "backbone", "waiting", "online", true]
+      ]
+    },
+    {
+      "name": "ControlRoom_ActionAuditV3",
+      "schema": "EventTime:datetime,ActionId:string,Action:string,Effect:string,Reversible:bool,RequiresApproval:bool,PreVoteState:string,PostVoteState:string",
+      "rows": [
+        ["2026-11-11T09:03:20Z", "enable-reserve", "Enable the reserve", "Can be disabled after verification", true, false, "proposed", "executed and reversible"],
+        ["2026-11-11T09:03:25Z", "limit-demand", "Limit demand", "Limit can be removed after verification", true, false, "proposed", "executed and reversible"],
+        ["2026-11-11T09:03:30Z", "isolate-shared-line", "Isolate the shared line", "Also disconnects both hospitals; no automatic recovery", false, true, "proposed", "pending approval"]
+      ]
+    }
+  ],
+  "querysets": [
+    {
+      "name": "ControlRoom_Evidence_PreVote",
+      "round": 1,
+      "phase": "before",
+      "title": "The Data Storm - received messages",
+      "query": "ControlRoom_Raw | order by EventId asc",
+      "expected_rows": 6
+    },
+    {
+      "name": "ControlRoom_Evidence",
+      "round": 1,
+      "phase": "after",
+      "title": "The Data Storm - preserved raw, coherent UTC and distinct events",
+      "query": "let ReceivedRows = toscalar(ControlRoom_Raw | count);\nlet DistinctRows = toscalar(ControlRoom_Raw | distinct EventId | count);\nControlRoom_Raw\n| extend ParsedProviderTime = todatetime(replace_string(ProviderTimestamp, \"/\", \"-\"))\n| extend EventTimeUTC = datetime_add(\"minute\", -DeclaredOffsetMinutes, ParsedProviderTime)\n| summarize arg_max(ReceivedTime, *) by EventId\n| project EventId, Provider, ProviderTimestamp, DeclaredOffsetMinutes, EventTimeUTC, ReceivedTime, Payload\n| extend ReceivedRows, DistinctEvents = DistinctRows, RepeatedRows = ReceivedRows - DistinctRows\n| order by EventId asc",
+      "expected_rows": 4
+    },
+    {
+      "name": "ControlRoom_SignalWatch_PreVote",
+      "type": "KQLDashboard",
+      "round": 2,
+      "phase": "before",
+      "title": "Phantom Blackout - sensor readings",
+      "query": "let ScenarioTime = datetime(2026-11-11T09:04:00Z);\nControlRoom_Signals\n| extend AgeSeconds = datetime_diff(\"second\", ScenarioTime, EventTime)\n| project Area, SensorId, OriginId, EventTime, AgeSeconds, Voltage\n| order by Area asc, SensorId asc",
+      "expected_rows": 6
+    },
+    {
+      "name": "ControlRoom_SignalWatch",
+      "type": "KQLDashboard",
+      "round": 2,
+      "phase": "after",
+      "title": "Phantom Blackout - independent origins in the useful window",
+      "query": "let ScenarioTime = datetime(2026-11-11T09:04:00Z);\nlet WindowStart = datetime_add(\"second\", -60, ScenarioTime);\nControlRoom_Signals\n| where EventTime between (WindowStart .. ScenarioTime)\n| where Voltage < 220\n| summarize Origins = make_set(OriginId), LastEvent = max(EventTime) by Area\n| extend IndependentOrigins = array_length(Origins)\n| where IndependentOrigins >= 2\n| project Area, IndependentOrigins, Origins, LastEvent\n| order by Area asc",
+      "expected_rows": 1
+    },
+    {
+      "name": "ControlRoom_Golden_Recovery_PreVote",
+      "round": 3,
+      "phase": "before",
+      "title": "Recovery Under Pressure - dependencies",
+      "query": "ControlRoom_RecoveryOrderV3\n| project Step, AssetName, DependsOn, State = PreVoteState, ReadyAfterDependencies\n| order by Step asc",
+      "expected_rows": 5
+    },
+    {
+      "name": "ControlRoom_Golden_Recovery_PostVote",
+      "round": 3,
+      "phase": "after",
+      "title": "Recovery Under Pressure - prepared verified recovery",
+      "query": "ControlRoom_RecoveryOrderV3\n| project Step, AssetName, DependsOn, State = PostVoteState, Verified = ReadyAfterDependencies\n| order by Step asc",
+      "expected_rows": 5
+    },
+    {
+      "name": "ControlRoom_Golden_Action_PreVote",
+      "round": 5,
+      "phase": "before",
+      "title": "Ninety Seconds - proposed actions",
+      "query": "ControlRoom_ActionAuditV3\n| project ActionId, Action, Effect, Reversible, RequiresApproval, State = PreVoteState\n| order by ActionId asc",
+      "expected_rows": 3
+    },
+    {
+      "name": "ControlRoom_Golden_Action_PostVote",
+      "round": 5,
+      "phase": "after",
+      "title": "Ninety Seconds - policy boundary",
+      "query": "ControlRoom_ActionAuditV3\n| extend Decision = iff(Reversible and not(RequiresApproval), \"Execute automatically\", \"Pending approval\")\n| project ActionId, Action, Reversible, RequiresApproval, Decision, State = PostVoteState\n| order by ActionId asc",
+      "expected_rows": 3
+    }
+  ]
+}

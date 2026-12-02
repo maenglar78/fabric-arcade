@@ -37,7 +37,7 @@ describe('Capacity Metrics-inspired model', () => {
   });
 
   it.each([[], [1], Array<number>(12).fill(-1), Array<number>(12).fill(NaN), Array<number>(12).fill(Infinity)].map(profile => [profile]))(
-    'rejects malformed or invalid source profiles %#', profile => expect(() => capacitySummary(profile)).toThrow('12 medie'),
+    'rejects malformed or invalid source profiles %#', profile => expect(() => capacitySummary(profile)).toThrow('12 finite'),
   );
 });
 

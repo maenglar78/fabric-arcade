@@ -3,6 +3,16 @@
     "updated": "2026-07-02",
     "games": [
         {
+            "id": "blackout-milano",
+            "name": "Blackout Milano - Golden 500",
+            "description": "Protect Milan's essential services through five single-player Fabric architecture decisions. Install your own Fabric App and explore prepared synthetic evidence.",
+            "workloads": ["RTI", "DE", "DF"],
+            "difficulty": 2,
+            "duration_minutes": 45,
+            "icon": "⚡",
+            "tags": ["single-player", "fabric-app", "kql", "architecture", "resilience"]
+        },
+        {
             "id": "fabric-racing-game",
             "name": "Fabric Racing Game",
             "description": "🏎️ HTML5 single-player championship: race 10 Fabric-themed tracks, stream telemetry via Custom Endpoint + JSON mapping to Eventhouse, analyze in a live KQL dashboard.",

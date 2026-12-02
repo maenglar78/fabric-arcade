@@ -1,106 +1,106 @@
 {
   "achievements": {
-    "budget-keeper": "Capacity Keeper — Capacity Reserve finale >= 30",
-    "cascade-breaker": "Cascade Breaker — Grid Stability finale >= 75",
-    "data-skeptic": "Trust, but Verify — Ottenere 100 nel round KQL (round 2)",
-    "first-signal": "Signal Acquired — Completare il primo round",
-    "grid-guardian": "Guardian of the Grid — Ottenere almeno 450 punti"
+    "budget-keeper": "Capacity Keeper — Final Capacity Reserve >= 30",
+    "cascade-breaker": "Cascade Breaker — Final Grid Stability >= 75",
+    "data-skeptic": "Trust, but Verify — Earn 100 points in the KQL round (round 2)",
+    "first-signal": "Signal Acquired — Complete the first round",
+    "grid-guardian": "Guardian of the Grid — Earn at least 450 points"
   },
   "content": {
     "boss": {
-      "incident": "La capacità supera l'85%, la frequenza torna instabile e due ospedali dipendono dalla stessa linea. Restano 90 secondi narrativi.",
+      "incident": "Capacity exceeds 85%, frequency becomes unstable again and two hospitals depend on the same line. Ninety narrative seconds remain.",
       "options": {
         "A": {
-          "label": "Eseguire automaticamente l'intero piano di contenimento",
-          "motivo": "È veloce, ma include operazioni ad alto impatto basate su dati ancora imperfetti."
+          "label": "Automatically execute the entire containment plan",
+          "motivo": "Fast, but includes high-impact operations based on imperfect data."
         },
         "B": {
-          "label": "Eseguire automaticamente solo le azioni reversibili e preparare le altre",
-          "motivo": "Combina velocità e controllo del danno."
+          "label": "Automatically execute only reversible actions and prepare the others",
+          "motivo": "Combines speed with damage control."
         },
         "C": {
-          "label": "Generare la raccomandazione e richiedere conferma umana per ogni azione",
-          "motivo": "Mantiene controllo umano completo, ma rischia di superare la finestra disponibile."
+          "label": "Generate a recommendation and require human confirmation for every action",
+          "motivo": "Preserves complete human control, but risks exceeding the available window."
         }
       },
       "title": "Ninety Seconds",
-      "workload": "Activator (dimostrativo, non bloccante)"
+      "workload": "Activator (illustrative, non-blocking)"
     },
     "round_1": {
-      "incident": "Ventottomila eventi al secondo, 7% di duplicati e timestamp prodotti da due fornitori diversi. È obbligatorio poter ricostruire la sequenza dell'incidente dopo la crisi.",
+      "incident": "Twenty-eight thousand events per second, 7% duplicates and timestamps from two suppliers. The full incident sequence must remain reconstructable after the crisis.",
       "options": {
         "A": {
-          "label": "Normalizzare e deduplicare prima della persistenza operativa",
-          "motivo": "Migliora subito qualità e consumo, ma può rimuovere prove."
+          "label": "Normalize and deduplicate before operational persistence",
+          "motivo": "Improves quality and consumption immediately, but may remove evidence."
         },
         "B": {
-          "label": "Conservare tutto il grezzo e costruire una vista operativa derivata",
-          "motivo": "Soddisfa il requisito di ricostruzione completa, ma consuma più capacità."
+          "label": "Retain all raw data and build a derived operational view",
+          "motivo": "Meets the full reconstruction requirement, but consumes more capacity."
         },
         "C": {
-          "label": "Aggregare ogni dieci secondi, mantenendo il dettaglio solo per gli asset critici",
-          "motivo": "Mantiene la control room reattiva, ma limita l'analisi forense."
+          "label": "Aggregate every ten seconds, retaining detail only for critical assets",
+          "motivo": "Keeps the Control Room responsive, but limits forensic analysis."
         }
       },
       "title": "The Data Storm",
       "workload": "Eventstream, Eventhouse"
     },
     "round_2": {
-      "incident": "Tre quartieri segnalano un calo di tensione. I sistemi degli ospedali non confermano il problema. Alcuni sensori potrebbero essere guasti o in ritardo.",
+      "incident": "Three districts report a voltage drop. Hospital systems do not confirm it. Some sensors may be faulty or delayed.",
       "options": {
         "A": {
-          "label": "Usare temporaneamente la sorgente più coerente negli ultimi dieci minuti",
-          "motivo": "È rapida, ma trasforma una correlazione recente in un'autorità non verificata."
+          "label": "Temporarily use the most consistent source in the last ten minutes",
+          "motivo": "Fast, but turns recent correlation into unverified authority."
         },
         "B": {
-          "label": "Pesare ogni misura in base all'affidabilità storica del sensore",
-          "motivo": "È sofisticata, ma l'affidabilità storica è stata contaminata dai primi minuti della crisi."
+          "label": "Weight each reading by historical sensor reliability",
+          "motivo": "Sophisticated, but the first minutes of the crisis have contaminated historical reliability."
         },
         "C": {
-          "label": "Confermare l'anomalia quando due sorgenti indipendenti concordano nella stessa finestra temporale",
-          "motivo": "Riduce la dipendenza da una singola sorgente."
+          "label": "Confirm the anomaly when two independent sources agree in the same time window",
+          "motivo": "Reduces dependence on a single source."
         }
       },
       "title": "Phantom Blackout",
       "workload": "Eventhouse, KQL Queryset"
     },
     "round_3": {
-      "incident": "Una linea alimenta contemporaneamente un ospedale, una stazione della metropolitana e due quartieri. Riattivare troppo velocemente tutti i carichi può causare un secondo blackout.",
+      "incident": "One line supplies a hospital, a metro station and two districts. Restoring all loads too quickly can cause a second blackout.",
       "options": {
         "A": {
-          "label": "Ripristino progressivo partendo dagli asset con più dipendenze",
-          "motivo": "Riduce la probabilità di un nuovo effetto cascata."
+          "label": "Restore progressively, starting from assets with the most dependencies",
+          "motivo": "Reduces the probability of another cascade."
         },
         "B": {
-          "label": "Ripristino parallelo dei tre quartieri più colpiti",
-          "motivo": "Ripristina rapidamente molti utenti, ma produce un picco pericoloso."
+          "label": "Restore the three most affected districts in parallel",
+          "motivo": "Restores many users quickly, but creates a dangerous peak."
         },
         "C": {
-          "label": "Stabilizzazione dei servizi critici e rinvio dei carichi non essenziali",
-          "motivo": "Protegge i servizi critici, ma lascia irrisolte alcune dipendenze di rete."
+          "label": "Stabilize critical services and defer nonessential loads",
+          "motivo": "Protects critical services, but leaves some grid dependencies unresolved."
         }
       },
       "title": "Recovery Under Pressure",
-      "workload": "Data Factory (dimostrativo, non bloccante)"
+      "workload": "Data Factory (illustrative, non-blocking)"
     },
     "round_4": {
-      "incident": "La produzione residua non basta per tutti. Il Lakehouse contiene dipendenze, priorità e storico degli incidenti.",
+      "incident": "Remaining generation cannot serve everyone. The Lakehouse contains dependencies, priorities and incident history.",
       "options": {
         "A": {
-          "label": "Massimizzare il numero totale di cittadini nuovamente serviti",
-          "motivo": "Produce un risultato visibile, ma può alimentare asset fragili."
+          "label": "Maximize the total number of citizens restored",
+          "motivo": "Produces a visible result, but may supply fragile assets."
         },
         "B": {
-          "label": "Garantire prima i servizi con maggiore criticità",
-          "motivo": "Protegge gli asset essenziali, ma non sempre riduce la causa del guasto."
+          "label": "Guarantee the most critical services first",
+          "motivo": "Protects essential assets, but does not always reduce the cause of the fault."
         },
         "C": {
-          "label": "Minimizzare la probabilità di un secondo blackout",
-          "motivo": "Considera le dipendenze e protegge il sistema nel suo complesso."
+          "label": "Minimize the probability of a second blackout",
+          "motivo": "Considers dependencies and protects the system as a whole."
         }
       },
       "title": "The Last Megawatts",
-      "workload": "Lakehouse (precomputato, nessuna sessione Spark live)"
+      "workload": "Lakehouse (precomputed, no live Spark session)"
     }
   },
   "decisionMatrix": {
@@ -327,28 +327,28 @@
   "minScore": 200,
   "ranks": [
     {
-      "finalDescription": "Il blackout viene fermato attraverso recovery e interventi manuali. La città è salva, ma il post-mortem sarà lungo.",
+      "finalDescription": "The blackout is stopped through recovery and manual interventions. The city is safe, but the post-mortem will be long.",
       "finalId": "digital-firefighter",
       "finalTitle": "Digital Firefighter",
       "minScore": 200,
       "rankName": "Digital Firefighter"
     },
     {
-      "finalDescription": "La crisi viene risolta, ma rimangono debito tecnico, costi elevati e alcuni servizi degradati.",
+      "finalDescription": "The crisis is resolved, but technical debt, high costs and some degraded services remain.",
       "finalId": "emergency-operator",
       "finalTitle": "Emergency Operator",
       "minScore": 250,
       "rankName": "Emergency Operator"
     },
     {
-      "finalDescription": "La città viene salvata con un compromesso controllato su capacità, costo o tempi di ripristino.",
+      "finalDescription": "The city is saved with a controlled compromise on capacity, cost or recovery time.",
       "finalId": "resilience-architect",
       "finalTitle": "Resilience Architect",
       "minScore": 350,
       "rankName": "Resilience Architect"
     },
     {
-      "finalDescription": "Milano viene stabilizzata, i servizi essenziali restano operativi e la sequenza completa dell'incidente è disponibile per l'analisi.",
+      "finalDescription": "Milano is stabilized, essential services remain operational and the complete incident sequence is available for analysis.",
       "finalId": "guardian-of-the-grid",
       "finalTitle": "Guardian of the Grid",
       "minScore": 450,

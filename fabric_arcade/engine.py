@@ -425,6 +425,22 @@ class GameDeployer:
         )
         
         # Deploy items in order
+        if game_id == "blackout-milano":
+            if prefix:
+                raise ValueError("Blackout Milano does not support item-name prefixes.")
+            from .blackout import install_blackout
+
+            def token_provider(resource: str) -> str:
+                if resource == "https://api.fabric.microsoft.com":
+                    return self.client.token
+                if resource == "https://kusto.kusto.windows.net":
+                    return self.client._get_kusto_token()
+                raise ValueError(f"Unsupported authentication resource: {resource}")
+
+            result = install_blackout(workspace_id, token_provider, game_path / "release")
+            ctx.created_items.update(result["items"])
+            return ctx
+
         self._deploy_items(ctx, manifest, prefix)
         
         return ctx

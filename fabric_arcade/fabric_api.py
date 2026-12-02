@@ -237,6 +237,19 @@ class Arcade:
                 return
         
         print(f"\n🎮 Installing '{game_id}'...\n")
+
+        if game_id == "blackout-milano":
+            from .blackout import install_blackout
+
+            def token_provider(resource: str) -> str:
+                if resource == "https://api.fabric.microsoft.com":
+                    return _get_token()
+                if resource == "https://kusto.kusto.windows.net":
+                    return _get_kusto_token()
+                raise ValueError(f"Unsupported authentication resource: {resource}")
+
+            install_blackout(workspace_id, token_provider)
+            return
         
         # Download game assets
         try:

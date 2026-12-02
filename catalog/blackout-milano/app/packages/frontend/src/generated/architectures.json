@@ -1,77 +1,77 @@
 {
   "round_1_A": {
-    "title": "Round 1 / A - Dato operativo pulito",
-    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridIngress e GridClean, vista materializzata GridOperational. Il grezzo non viene archiviato.",
+    "title": "Round 1 / A - Clean operational data",
+    "description": "One Eventhouse (MilanoGrid_EH), one KQL database (GridOperations): GridIngress and GridClean tables, GridOperational materialized view. Raw data is not archived.",
     "src": "/architectures/round_1_A.svg"
   },
   "round_1_B": {
-    "title": "Round 1 / B - Grezzo e vista operativa",
-    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridRaw e GridNormalized, vista materializzata GridOperational. Il grezzo resta disponibile per l analisi forense.",
+    "title": "Round 1 / B - Raw data and operational view",
+    "description": "One Eventhouse (MilanoGrid_EH), one KQL database (GridOperations): GridRaw and GridNormalized tables, GridOperational materialized view. Raw data remains available for forensic analysis.",
     "src": "/architectures/round_1_B.svg"
   },
   "round_1_C": {
-    "title": "Round 1 / C - Aggregati e dettaglio critico",
-    "description": "Un Eventhouse (MilanoGrid_EH), un database KQL (GridOperations): tabelle GridIngress, GridNormalized e GridCritical; vista materializzata Grid10s. Il dettaglio non critico ha retention breve.",
+    "title": "Round 1 / C - Aggregates and critical detail",
+    "description": "One Eventhouse (MilanoGrid_EH), one KQL database (GridOperations): GridIngress, GridNormalized and GridCritical tables; Grid10s materialized view. Noncritical detail has short retention.",
     "src": "/architectures/round_1_C.svg"
   },
   "round_2_A": {
-    "title": "Round 2 / A - Fonte autorevole",
-    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByAuthoritativeSource, non un altro database. Frequenza non certifica accuratezza.",
+    "title": "Round 2 / A - Authoritative source",
+    "description": "MilanoGrid_EH contains database GridOperations and table GridTelemetry. EmergencyAnalysis contains query DetectByAuthoritativeSource, not another database. Frequency does not certify accuracy.",
     "src": "/architectures/round_2_A.svg"
   },
   "round_2_B": {
-    "title": "Round 2 / B - Affidabilita storica",
-    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByReliability, non un altro database. Il peso della diagnosi e una regola da definire, non un risultato gia garantito.",
+    "title": "Round 2 / B - Historical reliability",
+    "description": "MilanoGrid_EH contains database GridOperations and table GridTelemetry. EmergencyAnalysis contains query DetectByReliability, not another database. Diagnostic weight is a rule to define, not an already guaranteed result.",
     "src": "/architectures/round_2_B.svg"
   },
   "round_2_C": {
-    "title": "Round 2 / C - Consenso indipendente",
-    "description": "MilanoGrid_EH contiene il database GridOperations e la tabella GridTelemetry. EmergencyAnalysis contiene la query DetectByConsensus, non un altro database. La query di partenza non prova indipendenza: serve provenienza verificata.",
+    "title": "Round 2 / C - Independent consensus",
+    "description": "MilanoGrid_EH contains database GridOperations and table GridTelemetry. EmergencyAnalysis contains query DetectByConsensus, not another database. The starting query does not prove independence: verified provenance is needed.",
     "src": "/architectures/round_2_C.svg"
   },
   "round_3_A": {
-    "title": "Round 3 / A - Dipendenze prima",
-    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Sequential = true); i notebook selezionati restano item separati. Criterio del piano: dependency-first.",
+    "title": "Round 3 / A - Dependencies first",
+    "description": "A Lakehouse contains dependencies, plans and outcomes. MilanoEmergencyRecovery contains Notebook activities and a ForEach (Sequential = true); selected notebooks remain separate items. Plan criterion: dependency-first.",
     "src": "/architectures/round_3_A.svg"
   },
   "round_3_B": {
-    "title": "Round 3 / B - Quartieri in parallelo",
-    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Batch count = 3); i notebook selezionati restano item separati. Criterio del piano: parallel-districts.",
+    "title": "Round 3 / B - Parallel districts",
+    "description": "A Lakehouse contains dependencies, plans and outcomes. MilanoEmergencyRecovery contains Notebook activities and a ForEach (Batch count = 3); selected notebooks remain separate items. Plan criterion: parallel-districts.",
     "src": "/architectures/round_3_B.svg"
   },
   "round_3_C": {
-    "title": "Round 3 / C - Servizi critici prima",
-    "description": "Un Lakehouse contiene dipendenze, piani ed esiti. MilanoEmergencyRecovery contiene attivita Notebook e un ForEach (Piano per criticita); i notebook selezionati restano item separati. Criterio del piano: critical-first.",
+    "title": "Round 3 / C - Critical services first",
+    "description": "A Lakehouse contains dependencies, plans and outcomes. MilanoEmergencyRecovery contains Notebook activities and a ForEach (Plan by criticality); selected notebooks remain separate items. Plan criterion: critical-first.",
     "src": "/architectures/round_3_C.svg"
   },
   "round_4_A": {
-    "title": "Round 4 / A - Popolazione",
-    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; population e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "title": "Round 4 / A - Population",
+    "description": "MilanoGrid_LH contains four shared tables. AllocateEmergencyPower is the Notebook; population is its internal logic, not an item. The result belongs to the scenario with energy budget 100.",
     "src": "/architectures/round_4_A.svg"
   },
   "round_4_B": {
-    "title": "Round 4 / B - Servizi essenziali",
-    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; critical-services e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "title": "Round 4 / B - Essential services",
+    "description": "MilanoGrid_LH contains four shared tables. AllocateEmergencyPower is the Notebook; critical-services is its internal logic, not an item. The result belongs to the scenario with energy budget 100.",
     "src": "/architectures/round_4_B.svg"
   },
   "round_4_C": {
-    "title": "Round 4 / C - Resilienza",
-    "description": "MilanoGrid_LH contiene quattro tabelle condivise. AllocateEmergencyPower e il Notebook; resilience e la logica al suo interno, non un item. Il risultato appartiene allo scenario con budget energetico 100.",
+    "title": "Round 4 / C - Resilience",
+    "description": "MilanoGrid_LH contains four shared tables. AllocateEmergencyPower is the Notebook; resilience is its internal logic, not an item. The result belongs to the scenario with energy budget 100.",
     "src": "/architectures/round_4_C.svg"
   },
   "boss_A": {
-    "title": "Boss / A - Tutto automatico",
-    "description": "Activator contiene la regola e avvia la Data Pipeline. La sua attivita seleziona il Notebook; la logica ammette anche azioni irreversibili. Catalogo, richieste e audit sono tabelle dello stesso Lakehouse.",
+    "title": "Boss / A - All automatic",
+    "description": "Activator contains the rule and starts the Data Pipeline. Its activity selects the Notebook; the logic also permits irreversible actions. Catalog, requests and audit are tables in the same Lakehouse.",
     "src": "/architectures/boss_A.svg"
   },
   "boss_B": {
-    "title": "Boss / B - Automazione controllata",
-    "description": "Gli item restano gli stessi. Il Notebook ammette solo azioni reversibili autorizzate; le altre diventano righe pending-approval, non nuove esecuzioni. Reversibilita e controlli sono logica applicativa.",
+    "title": "Boss / B - Controlled automation",
+    "description": "The items remain the same. The Notebook permits only authorized reversible actions; others become pending-approval rows, not new executions. Reversibility and checks are application logic.",
     "src": "/architectures/boss_B.svg"
   },
   "boss_C": {
-    "title": "Boss / C - Conferma umana",
-    "description": "Activator invia Teams o email, non avvia la pipeline. Il processo umano deve registrare una conferma valida prima di avviarla. Il Notebook verifica la prova; una notifica non equivale a una approvazione.",
+    "title": "Boss / C - Human confirmation",
+    "description": "Activator sends Teams or email, not a pipeline start. The human process must record valid confirmation before starting it. The Notebook verifies evidence; a notification is not approval.",
     "src": "/architectures/boss_C.svg"
   }
 }

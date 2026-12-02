@@ -10,6 +10,18 @@ from .core import Game, GameType, Workload, Difficulty
 # Catalog data - in production this would be loaded from a remote source
 CATALOG_DATA = [
     {
+        "id": "blackout-milano",
+        "name": "Blackout Milano - Golden 500",
+        "description": "Protect Milan's essential services through five single-player Fabric architecture decisions. Explore prepared synthetic evidence and hypothetical compute/storage trade-offs.",
+        "type": "mission",
+        "workloads": ["RTI", "DE", "DF"],
+        "difficulty": 2,
+        "duration_minutes": 45,
+        "icon": "⚡",
+        "tags": ["single-player", "fabric-app", "kql", "architecture", "resilience"],
+        "achievements": []
+    },
+    {
         "id": "fabric-racing-game",
         "name": "Fabric Racing Game",
         "description": "HTML5 multiplayer racing game for 4 drivers with real-time telemetry. Custom Endpoint, JSON mapping, live dashboard.",

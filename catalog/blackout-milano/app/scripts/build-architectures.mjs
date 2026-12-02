@@ -36,7 +36,7 @@ for (const [index, graph] of architectures.entries()) {
   for (const n of graph.nodes) {
     if (!/^[a-z]+$/.test(n.id) || !Number.isInteger(n.col) || n.col < 0 || n.col > 3 || ![0, 1].includes(n.row)) throw new Error(`Invalid node in ${graph.id}`);
     if (n.label.length > 30 || n.detail.length > 35 || (n.icon && !icons[n.icon])) throw new Error(`Invalid label/icon in ${graph.id}`);
-    if (n.objectType && (!['Tabella', 'Vista materializzata'].includes(n.objectType) || n.icon || !graph.database)) throw new Error(`Invalid database object in ${graph.id}`);
+    if (n.objectType && (!['Table', 'Materialized view'].includes(n.objectType) || n.icon || !graph.database)) throw new Error(`Invalid database object in ${graph.id}`);
     if (graph.database && (n.objectType ? n.col < 2 : n.col >= 2)) throw new Error(`Node outside its hierarchy in ${graph.id}`);
   }
   const height = graph.database ? 590 : graph.nodes.some(n => n.row === 1) ? 520 : 330;
@@ -53,7 +53,7 @@ for (const [index, graph] of architectures.entries()) {
   const mermaidNode = n => `d${index}${n.id}["${n.objectType ? `${n.objectType}<br/>` : ''}${n.label}<br/>${n.detail}"]`;
   if (graph.database) {
     mermaid.push(`subgraph d${index}eh["Eventhouse: MilanoGrid_EH"]`, 'direction TB',
-      `subgraph d${index}db["Database KQL: GridOperations"]`, 'direction LR');
+      `subgraph d${index}db["KQL Database: GridOperations"]`, 'direction LR');
     mermaid.push(...graph.nodes.filter(n => n.objectType).map(mermaidNode), 'end', 'end');
     mermaid.push(...graph.nodes.filter(n => !n.objectType).map(mermaidNode));
   } else {
@@ -80,8 +80,8 @@ for (const [index, graph] of architectures.entries()) {
   for (const n of graph.nodes) {
     const p = box(n);
     const target = n.objectType ? databaseParts : parts;
-    const fill = n.objectType === 'Tabella' ? '#eef6fc' : n.objectType ? '#f4f0fa' : '#f3f8f6';
-    const stroke = n.objectType === 'Tabella' ? '#0078d4' : n.objectType ? '#5c2d91' : '#accdc4';
+    const fill = n.objectType === 'Table' ? '#eef6fc' : n.objectType ? '#f4f0fa' : '#f3f8f6';
+    const stroke = n.objectType === 'Table' ? '#0078d4' : n.objectType ? '#5c2d91' : '#accdc4';
     if (n.objectType) target.push(`<g data-kind="${n.objectType}" data-name="${escape(n.label)}">`);
     target.push(`<rect x="${p.x}" y="${p.y}" width="218" height="112" rx="12" fill="${fill}" stroke="${stroke}"/>`);
     if (n.icon) target.push(`<image x="${p.x + 93}" y="${p.y + 12}" width="32" height="32" preserveAspectRatio="xMidYMid meet" href="data:image/svg+xml;base64,${icons[n.icon]}"/>`);
@@ -95,10 +95,10 @@ for (const [index, graph] of architectures.entries()) {
     '<rect x="556" y="56" width="550" height="450" rx="16" fill="none" stroke="#087c6c" stroke-width="2"/>',
     `<image x="572" y="68" width="24" height="24" href="data:image/svg+xml;base64,${icons.eventhouse}"/>`,
     '<text x="604" y="85" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#000000">Eventhouse: MilanoGrid_EH</text>',
-    '<g data-kind="Database KQL" data-name="GridOperations">',
+    '<g data-kind="KQL Database" data-name="GridOperations">',
     '<rect x="572" y="106" width="518" height="384" rx="12" fill="none" stroke="#0078d4" stroke-width="2"/>',
     `<image x="588" y="120" width="24" height="24" href="data:image/svg+xml;base64,${icons.db}"/>`,
-    '<text x="620" y="137" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#000000">Database KQL: GridOperations</text>',
+    '<text x="620" y="137" font-family="Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#000000">KQL Database: GridOperations</text>',
     ...databaseParts, '</g>', '</g>',
   );
   for (const [line, text] of wrap(graph.description).entries()) parts.push(`<text x="48" y="${height - 50 + line * 20}" font-family="Segoe UI, sans-serif" font-size="14" fill="#000000">${escape(text)}</text>`);
@@ -116,12 +116,12 @@ console.log('Generated 15 self-contained SVGs, icon license, manifest and Mermai
 
 function renderStructured(graph, index) {
   const itemIcons = {
-    Eventhouse: 'eventhouse', 'Database KQL': 'db', 'KQL Queryset': 'query',
+    Eventhouse: 'eventhouse', 'KQL Database': 'db', 'KQL Queryset': 'query',
     Lakehouse: 'lakehouse', Notebook: 'notebook', 'Data Pipeline': 'pipeline', Activator: null,
   };
-  const contentKinds = ['Tabella', 'Query KQL', 'Risultato query', 'Verifica applicativa',
-    'Attivita Notebook', 'Attivita ForEach', 'Logica applicativa', 'Risultato del modello',
-    'Regola Activator', 'Esecuzione autorizzata', 'Notifica', 'Processo umano'];
+  const contentKinds = ['Table', 'KQL query', 'Query result', 'Application check',
+    'Notebook activity', 'ForEach activity', 'Application logic', 'Model result',
+    'Activator rule', 'Authorized execution', 'Notification', 'Human process'];
   const objects = [...graph.groups, ...graph.nodes];
   const byId = new Map(objects.map(o => [o.id, o]));
   const groups = new Map(graph.groups.map(o => [o.id, o]));
@@ -189,9 +189,9 @@ function renderStructured(graph, index) {
   const draw = o => {
     const b = boxes.get(o.id);
     const group = groups.has(o.id);
-    const table = o.kind === 'Tabella';
-    const activity = o.kind.startsWith('Attivita') || o.kind === 'Regola Activator';
-    const fill = table ? '#eef6fc' : activity ? '#fff4ce' : o.kind === 'Logica applicativa' || o.kind === 'Query KQL' ? '#f4f0fa' : '#f3f8f6';
+    const table = o.kind === 'Table';
+    const activity = o.kind.startsWith('Notebook activity') || o.kind === 'Activator rule';
+    const fill = table ? '#eef6fc' : activity ? '#fff4ce' : o.kind === 'Application logic' || o.kind === 'KQL query' ? '#f4f0fa' : '#f3f8f6';
     const stroke = table ? '#0078d4' : activity ? '#bd7a00' : isItem(o) ? '#087c6c' : '#799a93';
     parts.push(`<g data-kind="${escape(o.kind)}" data-name="${escape(o.label)}" data-node="${o.id}" data-role="${isItem(o) ? 'item' : 'content'}">`,
       `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12" fill="${group ? 'none' : fill}" stroke="${stroke}" stroke-width="${group ? 2 : 1}"/>`);

@@ -47,7 +47,7 @@ describe('fifteen self-contained architecture images', () => {
     const raw = readFileSync(resolve('public', 'architectures', `round_1_${option}.svg`), 'utf8');
     const svg = new DOMParser().parseFromString(raw, 'image/svg+xml');
     const eventhouses = svg.querySelectorAll('g[data-kind="Eventhouse"]');
-    const databases = svg.querySelectorAll('g[data-kind="Database KQL"]');
+    const databases = svg.querySelectorAll('g[data-kind="KQL Database"]');
     expect(eventhouses).toHaveLength(1);
     expect(databases).toHaveLength(1);
     const eventhouse = eventhouses[0];
@@ -56,9 +56,9 @@ describe('fifteen self-contained architecture images', () => {
     expect(database.getAttribute('data-name')).toBe('GridOperations');
     expect(database.parentElement).toBe(eventhouse);
     expect(eventhouse.textContent).toContain('Eventhouse: MilanoGrid_EH');
-    expect(database.textContent).toContain('Database KQL: GridOperations');
-    expect([...database.querySelectorAll('g[data-kind="Tabella"]')].map(n => n.getAttribute('data-name')).sort()).toEqual([...tables].sort());
-    const views = database.querySelectorAll('g[data-kind="Vista materializzata"]');
+    expect(database.textContent).toContain('KQL Database: GridOperations');
+    expect([...database.querySelectorAll('g[data-kind="Table"]')].map(n => n.getAttribute('data-name')).sort()).toEqual([...tables].sort());
+    const views = database.querySelectorAll('g[data-kind="Materialized view"]');
     expect(views).toHaveLength(1);
     expect(views[0].getAttribute('data-name')).toBe(view);
     for (const object of database.querySelectorAll('g[data-kind]')) {
@@ -67,7 +67,7 @@ describe('fifteen self-contained architecture images', () => {
       expect(object.parentElement).toBe(database);
     }
     expect(svg.querySelectorAll('image')).toHaveLength(3);
-    expect(svg.querySelector('desc')?.textContent).toContain('un database KQL (GridOperations)');
+    expect(svg.querySelector('desc')?.textContent).toContain('one KQL database (GridOperations)');
   });
 
   it.each(rounds.filter(round => round !== 'round_1'))('%s explicitly types and contains items, contents and process steps', round => {
@@ -117,51 +117,51 @@ describe('fifteen self-contained architecture images', () => {
 
   it.each(options)('round-two %s separates the database/table from Queryset/query and its result', option => {
     const svg = new DOMParser().parseFromString(readFileSync(resolve('public', 'architectures', `round_2_${option}.svg`), 'utf8'), 'image/svg+xml');
-    expect(svg.querySelectorAll('[data-kind="Eventhouse"] > [data-kind="Database KQL"] > [data-kind="Tabella"][data-name="GridTelemetry"]')).toHaveLength(1);
-    expect(svg.querySelectorAll('[data-kind="KQL Queryset"][data-name="EmergencyAnalysis"] > [data-kind="Query KQL"]')).toHaveLength(1);
-    expect(svg.querySelectorAll('[data-kind="Risultato query"]')).toHaveLength(1);
-    if (option === 'C') expect(svg.querySelector('[data-kind="Verifica applicativa"]')?.textContent).toContain('AssetId non basta');
+    expect(svg.querySelectorAll('[data-kind="Eventhouse"] > [data-kind="KQL Database"] > [data-kind="Table"][data-name="GridTelemetry"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="KQL Queryset"][data-name="EmergencyAnalysis"] > [data-kind="KQL query"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="Query result"]')).toHaveLength(1);
+    if (option === 'C') expect(svg.querySelector('[data-kind="Application check"]')?.textContent).toContain('AssetId is not enough');
   });
 
   it.each(options)('round-three %s separates notebook items from pipeline activities and waits for the ForEach', option => {
     const svg = new DOMParser().parseFromString(readFileSync(resolve('public', 'architectures', `round_3_${option}.svg`), 'utf8'), 'image/svg+xml');
-    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Tabella"]')].map(n => n.getAttribute('data-name')).sort())
+    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Table"]')].map(n => n.getAttribute('data-name')).sort())
       .toEqual(['asset_dependencies', 'recovery_plans', 'recovery_runs']);
     const pipeline = svg.querySelector('[data-kind="Data Pipeline"]')!;
-    expect(pipeline.querySelectorAll('[data-kind="Attivita Notebook"]')).toHaveLength(3);
-    expect(pipeline.querySelectorAll('[data-kind="Attivita ForEach"] > [data-kind="Attivita Notebook"]')).toHaveLength(1);
+    expect(pipeline.querySelectorAll('[data-kind="Notebook activity"]')).toHaveLength(3);
+    expect(pipeline.querySelectorAll('[data-kind="ForEach activity"] > [data-kind="Notebook activity"]')).toHaveLength(1);
     expect(pipeline.querySelector('[data-kind="Notebook"]')).toBeNull();
     expect([...svg.querySelectorAll('[data-kind="Notebook"]')].map(n => n.getAttribute('data-name')).sort())
       .toEqual(['PlanRecovery', 'ValidateRecoveryStep']);
-    expect(svg.querySelector('path[data-from="foreach"][data-to="finish"] title')?.textContent).toBe('Dopo tutte le iterazioni');
+    expect(svg.querySelector('path[data-from="foreach"][data-to="finish"] title')?.textContent).toBe('After all iterations');
     expect(svg.querySelector('path[data-from="iteration"][data-to="finish"]')).toBeNull();
   });
 
   it.each(options)('round-four %s keeps four tables in one Lakehouse and the objective inside the Notebook', option => {
     const svg = new DOMParser().parseFromString(readFileSync(resolve('public', 'architectures', `round_4_${option}.svg`), 'utf8'), 'image/svg+xml');
     expect(svg.querySelectorAll('[data-kind="Lakehouse"]')).toHaveLength(1);
-    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Tabella"]')].map(n => n.getAttribute('data-name')).sort())
+    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Table"]')].map(n => n.getAttribute('data-name')).sort())
       .toEqual(['asset_dependencies', 'critical_services', 'districts', 'recovery_allocations']);
-    expect(svg.querySelectorAll('[data-kind="Notebook"][data-name="AllocateEmergencyPower"] > [data-kind="Logica applicativa"]')).toHaveLength(1);
-    expect(svg.querySelectorAll('[data-kind="Risultato del modello"]')).toHaveLength(1);
-    expect(svg.querySelector('[data-kind="Logica applicativa"]')?.textContent).toContain('Budget energetico: 100');
+    expect(svg.querySelectorAll('[data-kind="Notebook"][data-name="AllocateEmergencyPower"] > [data-kind="Application logic"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="Model result"]')).toHaveLength(1);
+    expect(svg.querySelector('[data-kind="Application logic"]')?.textContent).toContain('Energy budget: 100');
   });
 
   it.each(options)('boss %s distinguishes rules, activities, policies, tables and human approval', option => {
     const svg = new DOMParser().parseFromString(readFileSync(resolve('public', 'architectures', `boss_${option}.svg`), 'utf8'), 'image/svg+xml');
-    expect(svg.querySelectorAll('[data-kind="Activator"] > [data-kind="Regola Activator"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="Activator"] > [data-kind="Activator rule"]')).toHaveLength(1);
     expect(svg.querySelector('[data-kind="Activator"] image')).toBeNull();
-    expect(svg.querySelectorAll('[data-kind="Data Pipeline"] > [data-kind="Attivita Notebook"]')).toHaveLength(1);
-    expect(svg.querySelectorAll('[data-kind="Notebook"] > [data-kind="Logica applicativa"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="Data Pipeline"] > [data-kind="Notebook activity"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-kind="Notebook"] > [data-kind="Application logic"]')).toHaveLength(1);
     expect(svg.querySelectorAll('[data-kind="Lakehouse"]')).toHaveLength(1);
-    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Tabella"]')].map(n => n.getAttribute('data-name')).sort())
+    expect([...svg.querySelectorAll('[data-kind="Lakehouse"] > [data-kind="Table"]')].map(n => n.getAttribute('data-name')).sort())
       .toEqual(['action_audit', 'action_catalog', 'action_requests']);
     if (option === 'C') {
       expect(svg.querySelector('path[data-from="rule"][data-to="activity"]')).toBeNull();
       expect(svg.querySelector('path[data-from="rule"][data-to="notify"]')).not.toBeNull();
       expect(svg.querySelector('path[data-from="human"][data-to="activity"]')).not.toBeNull();
-      expect(svg.querySelector('[data-kind="Notifica"]')?.textContent).toContain('Non e una approvazione');
-      expect(svg.querySelector('[data-kind="Processo umano"]')?.textContent).toContain('Processo da implementare');
+      expect(svg.querySelector('[data-kind="Notification"]')?.textContent).toContain('Not an approval');
+      expect(svg.querySelector('[data-kind="Human process"]')?.textContent).toContain('Process to implement');
     }
   });
 });

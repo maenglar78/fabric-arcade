@@ -51,7 +51,7 @@ export class PresenterSession {
   private lastTick = 0;
 
   constructor(engine = window.BlackoutMilano, id = crypto.randomUUID()) {
-    if (!engine) throw new Error('Motore del gioco non caricato. Ricaricare la pagina.');
+    if (!engine) throw new Error('Game engine not loaded. Reload the page.');
     this.id = id;
     this.judge = new engine.BlackoutMilanoJudge(gameData);
     this.judge.startSession(this.id);
@@ -71,7 +71,7 @@ export class PresenterSession {
 
   resume(now = Date.now()) {
     if (this.view !== 'control' || this.completed || this.remainingMs === 0) {
-      throw new Error('Riprendere dalla Control Room con un round ancora attivo.');
+      throw new Error('Resume from the Control Room with an active round.');
     }
     this.lastTick = now;
     this.running = true;
@@ -84,20 +84,20 @@ export class PresenterSession {
 
   navigate(view: View, now = Date.now()) {
     if (view !== 'control' && !this.result) {
-      throw new Error('Chiudere il voto prima di mostrare le spiegazioni.');
+      throw new Error('Make your decision before viewing explanations.');
     }
     if (view !== 'control') this.pause(now);
     this.view = view;
   }
 
   openPoll() {
-    if (this.phase !== 'briefing') throw new Error('Il voto può aprirsi solo dal briefing.');
+    if (this.phase !== 'briefing') throw new Error('A decision can only start from the briefing.');
     this.phase = 'voting';
   }
 
   choose(option: OptionId) {
     if (this.phase === 'resolved') return this.result;
-    if (this.phase !== 'voting') throw new Error('Aprire il voto prima di applicare la risposta.');
+    if (this.phase !== 'voting') throw new Error('Select Make a decision before choosing an option.');
     const result = this.judge.submitDecision(this.id, this.roundId, option);
     this.phase = 'resolved';
     this.pause();
@@ -106,7 +106,7 @@ export class PresenterSession {
 
   nextRound() {
     if (this.phase !== 'resolved' || this.completed) {
-      throw new Error('Completare il round corrente prima di avanzare.');
+      throw new Error('Complete the current round before continuing.');
     }
     this.roundIndex += 1;
     this.phase = 'briefing';

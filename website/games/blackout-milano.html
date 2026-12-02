@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackout Milano - Golden 500 - Fabric Arcade</title>
+    <meta name="description" content="Five decisions. One city to protect. Play Blackout Milano in your Fabric workspace, with prepared synthetic KQL evidence and fifteen architecture explanations.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Fabric Arcade">
+    <meta property="og:title" content="Blackout Milano - Golden 500 - Fabric Arcade">
+    <meta property="og:description" content="Keep Milan running through five single-player Fabric architecture decisions.">
+    <meta property="og:url" content="https://maenglar78.github.io/fabric-arcade/games/blackout-milano.html">
+    <link rel="canonical" href="https://maenglar78.github.io/fabric-arcade/games/blackout-milano.html">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/game-detail.css">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="../" class="logo">🎮 Fabric Arcade</a>
+        <ul class="nav-links">
+            <li><a href="../#games">Games</a></li>
+            <li><a href="../#start">Get Started</a></li>
+            <li><a href="https://github.com/maenglar78/fabric-arcade" class="btn-github">⭐ GitHub</a></li>
+        </ul>
+    </nav>
+
+    <main class="game-detail">
+        <a href="../#games" class="back-link">← Back to Catalog</a>
+
+        <header class="game-header">
+            <div class="game-icon-large">⚡</div>
+            <div class="game-title-section">
+                <span class="game-badge mission">MISSION</span>
+                <h1>Blackout Milano</h1>
+                <p class="game-tagline">Golden 500 — Five decisions. One city to protect.</p>
+            </div>
+        </header>
+
+        <div class="game-meta-bar">
+            <div class="meta-item">
+                <span class="meta-label">Difficulty</span>
+                <span class="meta-value">⭐⭐ Intermediate</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Players</span>
+                <span class="meta-value">Single-player · English</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Complete Time</span>
+                <span class="meta-value">~45 min</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Status</span>
+                <span class="meta-value status-available">✅ Available</span>
+            </div>
+        </div>
+
+        <section class="game-section">
+            <h2>📋 Overview</h2>
+            <p>Milan is under pressure. Noisy telemetry, competing priorities and risky automation stand between you and a resilient city. Make five architecture decisions, explore their consequences and protect essential services.</p>
+            <p>Play directly in your own authenticated Fabric App. Explore all <strong>fifteen reference architectures</strong>, explanations and hypothetical compute/storage trade-offs in the Capacity Lab. Aim for <strong>500 points</strong> and the title <strong>Guardian of the Grid</strong>.</p>
+        </section>
+
+        <section id="install" class="game-section quickstart">
+            <h2>🚀 Quick Start</h2>
+            <p>Requires <strong>fabric-arcade 0.7.0 or later</strong>. Open a Fabric Notebook in your target workspace and run:</p>
+            <div class="code-block">
+                <pre><code><span class="comment"># Cell 1 - Install</span>
+%pip install -q "fabric-arcade&gt;=0.7.0"</code></pre>
+            </div>
+            <div class="code-block">
+                <pre><code><span class="comment"># Cell 2 - Deploy</span>
+<span class="keyword">from</span> fabric_arcade <span class="keyword">import</span> arcade
+
+arcade.install(<span class="string">"blackout-milano"</span>)</code></pre>
+            </div>
+            <p>Follow the printed app link, or open <strong>BlackoutMilano_Instructions</strong> in your workspace. No local Node.js, presenter, external voting or second device is needed.</p>
+        </section>
+
+        <section class="game-section">
+            <h2>🎯 Five Calls That Matter</h2>
+            <div class="phases-list">
+                <div class="phase">
+                    <span class="phase-time">Round 1</span>
+                    <span class="phase-name">The Data Storm</span>
+                    <span class="phase-desc">Preserve raw data, normalize clocks and handle duplicates.</span>
+                </div>
+                <div class="phase">
+                    <span class="phase-time">Round 2</span>
+                    <span class="phase-name">Phantom Blackout</span>
+                    <span class="phase-desc">Distinguish repeated readings from independent confirmation.</span>
+                </div>
+                <div class="phase">
+                    <span class="phase-time">Round 3</span>
+                    <span class="phase-name">Recovery Under Pressure</span>
+                    <span class="phase-desc">Restore services in dependency order.</span>
+                </div>
+                <div class="phase">
+                    <span class="phase-time">Round 4</span>
+                    <span class="phase-name">The Last Megawatts</span>
+                    <span class="phase-desc">Choose an objective for allocating limited energy.</span>
+                </div>
+                <div class="phase">
+                    <span class="phase-time">Round 5</span>
+                    <span class="phase-name">Ninety Seconds</span>
+                    <span class="phase-desc">Keep urgent action within the right authorization boundary.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="game-section">
+            <h2>🔧 Workloads</h2>
+            <div class="workload-tags">
+                <span class="workload-tag rti">Real-Time Intelligence</span>
+                <span class="workload-tag de">Data Engineering</span>
+            </div>
+        </section>
+
+        <section class="game-section">
+            <h2>📦 Fabric Items Deployed</h2>
+            <div class="items-grid">
+                <div class="item-card">
+                    <span class="item-icon">🎮</span>
+                    <span class="item-name">Fabric App</span>
+                    <span class="item-detail">BlackoutMilano</span>
+                </div>
+                <div class="item-card">
+                    <span class="item-icon">🏠</span>
+                    <span class="item-name">Eventhouse</span>
+                    <span class="item-detail">MilanoGrid_EH</span>
+                </div>
+                <div class="item-card">
+                    <span class="item-icon">🗃️</span>
+                    <span class="item-name">KQL Database</span>
+                    <span class="item-detail">GridOperations · 4 snapshot tables</span>
+                </div>
+                <div class="item-card">
+                    <span class="item-icon">🔎</span>
+                    <span class="item-name">Prepared Evidence</span>
+                    <span class="item-detail">6 Querysets · 2 Dashboards</span>
+                </div>
+                <div class="item-card">
+                    <span class="item-icon">📓</span>
+                    <span class="item-name">Instructions Notebook</span>
+                    <span class="item-detail">BlackoutMilano_<wbr>Instructions</span>
+                </div>
+            </div>
+            <p>Fabric also creates an empty default KQL database alongside the Eventhouse; the game evidence is stored in <strong>GridOperations</strong>.</p>
+        </section>
+
+        <section class="game-section">
+            <h2>✨ What You'll Learn</h2>
+            <ul class="learn-list">
+                <li>📡 Retain raw messages while producing coherent, deduplicated evidence.</li>
+                <li>🔎 Check signal freshness and independent origins before declaring an incident.</li>
+                <li>🔗 Respect dependencies when recovering essential services.</li>
+                <li>⚖️ Compare allocation objectives and compute/storage trade-offs.</li>
+                <li>🛡️ Separate alert thresholds, reversible actions and human approval.</li>
+            </ul>
+        </section>
+
+        <section class="game-section">
+            <h2>📋 Prerequisites</h2>
+            <ul class="prereq-list">
+                <li>✅ An active Fabric capacity assigned to your workspace.</li>
+                <li>✅ Permission to create items in the target workspace.</li>
+                <li>✅ Fabric Apps availability in your tenant.</li>
+            </ul>
+        </section>
+
+        <section class="game-section post-deploy">
+            <h2>💡 Real Items, Prepared Evidence</h2>
+            <p>The evidence is a fixed synthetic snapshot from <strong>11 November 2026</strong>. Querysets and dashboards support rounds 1, 2, 3 and 5; round 4 is explored in the app.</p>
+            <p>Prepared recovery and action states are reference outcomes: your choices do not run pipelines or control infrastructure. The fifteen architectures are explanations, not fifteen deployed systems.</p>
+            <p>Capacity Lab compute profiles and storage projections are hypothetical, not measured consumption or pricing. Energy units in round 4 are not Capacity Units.</p>
+            <p><strong>No simulation needs starting.</strong> No generator, schedule, Eventstream, pipeline or Activator rule is installed or started. Hosting, storage and querying can still consume Fabric resources.</p>
+        </section>
+
+        <div class="cta-section">
+            <a href="#install" class="btn btn-primary btn-large">▶ QUICK START</a>
+        </div>
+
+        <section class="game-section game-feedback">
+            <h2>🎮 Played it? Tell me!</h2>
+            <p>Share how it went, leave a comment, or report a 🐛 bug — your feedback shapes the next level.</p>
+            <div class="share-row">
+                <span class="share-label">Share:</span>
+                <a id="share-linkedin" class="share-btn linkedin" target="_blank" rel="noopener">💼 LinkedIn</a>
+                <a id="share-x" class="share-btn x" target="_blank" rel="noopener">𝕏 Post</a>
+                <a id="share-reddit" class="share-btn reddit" target="_blank" rel="noopener">👽 Reddit</a>
+                <a class="share-btn bug" href="https://github.com/maenglar78/fabric-arcade/issues/new?labels=bug&amp;title=%5BBug%5D%20Blackout%20Milano" target="_blank" rel="noopener">🐛 Report a bug</a>
+            </div>
+            <div id="comments" class="comments"></div>
+        </section>
+    </main>
+    <script src="../js/feedback.js"></script>
+
+    <footer class="footer">
+        <div class="footer-content">
+            <p>© 2026 Fabric Arcade • MIT License</p>
+        </div>
+    </footer>
+</body>
+</html>

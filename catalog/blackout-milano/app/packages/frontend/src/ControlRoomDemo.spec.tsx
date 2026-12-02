@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ControlRoomDemo } from './ControlRoomDemo';
 import rounds from './control-room-rounds.json';
@@ -28,8 +28,8 @@ describe('evidence-led Control Room', () => {
     expect(screen.getByText(/15 di introduzione, 30 di demo, 5 di riepilogo/)).toBeVisible();
     expect(screen.getByText(/Non è telemetria live/)).toBeVisible();
     expect(screen.queryByText('100 punti')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Edizione precedente e Golden 500'));
-    fireEvent.click(screen.getByRole('button', { name: 'Apri edizione precedente' }));
+    fireEvent.click(screen.getByText('Percorso Golden 500'));
+    fireEvent.click(screen.getByRole('button', { name: 'Torna a Golden 500' }));
     expect(onLegacy).toHaveBeenCalledOnce();
   });
 
@@ -41,10 +41,13 @@ describe('evidence-led Control Room', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getByRole('region', { name: 'Evidenze prima del voto' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Applica risposta B' })).toBeDisabled();
+    expect(screen.getAllByText(rounds[0].storyTime, { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getByText(rounds[0].storyState)).toBeVisible();
     expect(screen.queryByRole('region', { name: 'Reveal' })).not.toBeInTheDocument();
     for (const option of rounds[0].options) {
       expect(screen.getByText(option.label)).toBeVisible();
       expect(screen.queryByText(option.explanation)).not.toBeInTheDocument();
+      expect(screen.queryByText(option.narrative)).not.toBeInTheDocument();
     }
     expect(screen.queryByText('100 punti')).not.toBeInTheDocument();
   });
@@ -78,35 +81,29 @@ describe('evidence-led Control Room', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Applica risposta B' }));
     expect(screen.getByTestId('control-room-score')).toHaveTextContent('100 / 500');
     expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent(rounds[0].options[1].explanation);
+    expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent(rounds[0].options[1].narrative);
     expect(screen.getByRole('region', { name: 'Confronto delle conseguenze' })).toBeVisible();
     expect(screen.getByText('Requisiti · perché la risposta ha più o meno punti')).toBeVisible();
-    expect(screen.getAllByText(/CU\(s\)/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Tre alternative · lavoro osservabile')).toBeVisible();
+    expect(screen.queryByText(/CU\(s\) = lavoro totale ipotizzato/)).not.toBeInTheDocument();
   });
 
-  it('starts explanations and new rounds at the top without scrolling on alternative changes', () => {
+  it('keeps reveal in place and starts new rounds at the top', () => {
     enter();
     const scroll = vi.spyOn(window, 'scrollTo');
     scroll.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
     fireEvent.click(screen.getByRole('button', { name: 'Applica risposta B' }));
     expect(scroll).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Spiega in Fabric' }));
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0, behavior: 'instant' });
-    scroll.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'Risposta A · 70 punti' }));
-    expect(scroll).not.toHaveBeenCalled();
-    expect(screen.getByRole('region', { name: 'Spiegazione tecnica' })).toHaveTextContent(rounds[0].options[0].explanation);
     expect(screen.getByTestId('control-room-score')).toHaveTextContent('100 / 500');
-    fireEvent.click(screen.getByRole('button', { name: 'Torna alla Control Room' }));
-    expect(scroll).toHaveBeenCalledOnce();
-    scroll.mockClear();
+    expect(screen.queryByRole('button', { name: 'Spiega in Fabric' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Prossimo round' }));
     expect(scroll).toHaveBeenCalledOnce();
     expect(screen.getByRole('timer')).toHaveTextContent('01:00');
     expect(screen.getByRole('button', { name: 'Applica risposta A' })).toBeDisabled();
   });
 
-  it('completes five evidence-led rounds and exposes all fifteen explanations only after voting', () => {
+  it('completes five evidence-led rounds and exposes the selected explanation only after voting', () => {
     enter();
     const best = ['B', 'C', 'A', 'C', 'B'];
     for (const [index, round] of rounds.entries()) {
@@ -116,19 +113,19 @@ describe('evidence-led Control Room', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Apri voto' }));
       fireEvent.click(screen.getByRole('button', { name: `Applica risposta ${best[index]}` }));
       expect(screen.getByTestId('control-room-score')).toHaveTextContent(`${(index + 1) * 100} / 500`);
-      fireEvent.click(screen.getByRole('button', { name: 'Spiega in Fabric' }));
       for (const option of round.options) {
-        fireEvent.click(screen.getByRole('button', { name: `Risposta ${option.id} · ${option.points} punti` }));
-        const explanation = screen.getByRole('region', { name: 'Spiegazione tecnica' });
-        expect(within(explanation).getByText(option.explanation)).toBeVisible();
-        expect(within(explanation).getByText(round.boundary)).toBeVisible();
+        expect(screen.getByText(option.label)).toBeVisible();
       }
-      fireEvent.click(screen.getByRole('button', { name: 'Torna alla Control Room' }));
+      expect(screen.getByRole('region', { name: 'Reveal' })).toHaveTextContent(
+        round.options.find(option => option.id === best[index])!.explanation,
+      );
       fireEvent.click(screen.getByRole('button', { name: index === 4 ? 'Riepilogo missione' : 'Prossimo round' }));
     }
     expect(screen.getByRole('heading', { name: 'Missione completata' })).toBeVisible();
     expect(screen.getByTestId('control-room-score')).toHaveTextContent('500 / 500');
     expect(screen.queryByRole('button', { name: 'Prossimo round' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Confronto capacità finale' })).toBeVisible();
+    expect(screen.getByText(/non rappresenta CU misurati/)).toBeVisible();
   });
 
   it('requires reset confirmation and clears all local decisions and timers', () => {
@@ -153,12 +150,16 @@ describe('evidence-led Control Room', () => {
     for (const round of rounds) {
       expect(round.options.map(option => option.id)).toEqual(['A', 'B', 'C']);
       expect(round.options.filter(option => option.points === 100)).toHaveLength(1);
+      expect(round.storyTime).toMatch(/^09:/);
+      expect(round.storyState.length).toBeGreaterThan(20);
+      expect(round.cliffhanger.length).toBeGreaterThan(20);
       expect(round.requirements).toHaveLength(3);
       expect(round.observe).toHaveLength(3);
+      expect(round.options.every(option => option.narrative.length > 20)).toBe(true);
       expect(round.sources.length).toBeGreaterThan(0);
     }
     expect(JSON.stringify(rounds.slice(2, 4))).not.toMatch(/ospedal|servizi essenziali|cittadini serviti/i);
     expect(rounds[3].requirements.join(' ')).toContain('Import');
-    expect(rounds[3].options[2].explanation).toContain('non lo garantisce');
+    expect(rounds[3].options[2].explanation).toContain('readiness');
   });
 });

@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "sdk_version": "1.36.2",
+  "sha256": {
+    "app.zip": "8626dc5fb35101140d453c65f656da4b84f34be449f63ae53c5dd47e6b8e43e1",
+    "evidence.json": "950dbb12ae835d430c0cae44cf4976f9fb5b3f3f3d91bfca2807b04848b81c42"
+  }
+}

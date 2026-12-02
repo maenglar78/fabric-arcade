@@ -7,6 +7,17 @@ description: Playbook per creare, correggere, testare e pubblicare i giochi di F
 
 Playbook consolidato dal lavoro su `fabric-racing-game` (2026-07). Applicare ai prossimi giochi.
 
+## Coerenza grafica del sito (prima di modificare `website/`)
+- Leggere una scheda gioco esistente e i fogli condivisi `website/css/style.css` e
+  `website/css/game-detail.css` prima di creare o modificare una pagina.
+- Riutilizzare gli stessi CSS, font, navbar, badge, sezioni, blocchi codice, pulsanti,
+  feedback e footer. Non introdurre temi generici, palette alternative o un design
+  autonomo per il nuovo gioco.
+- Verificare nel browser la pagina e confrontarla con una scheda esistente, anche
+  su mobile. Controllare font, sfondo, navigazione, overflow e collegamenti prima di
+  presentare l'anteprima.
+- L'adattamento del sito non autorizza a ridisegnare l'interfaccia del gioco.
+
 ## 1. Architettura di distribuzione (MEMORIZZARE)
 - Pacchetto PyPI `fabric-arcade`. Repo: github.com/maenglar78/fabric-arcade (branch `main`).
 - `%pip install fabric-arcade` → installa la **logica** (`fabric_arcade/fabric_api.py`, classe `Arcade`).

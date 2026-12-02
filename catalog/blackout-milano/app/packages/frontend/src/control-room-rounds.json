@@ -3,7 +3,10 @@
     "id": "round_1",
     "title": "The Data Storm",
     "stack": "Eventhouse · KQL Queryset",
-    "scenario": "La Control Room riceve telemetria da due provider. Nel campione troviamo invii ripetuti e timestamp in formati diversi. Prima di leggere lo stato della rete dobbiamo decidere dove applicare le trasformazioni.",
+    "storyTime": "09:00:07",
+    "storyState": "Due quartieri del nord-est cadono nel silenzio quasi nello stesso istante. La Control Room vede un flusso di allarmi, ma i messaggi non raccontano ancora una sequenza affidabile.",
+    "cliffhanger": "Dobbiamo capire che cosa è successo davvero prima di dire se il blackout è reale.",
+    "scenario": "Alle 09:00:07 il corridoio operativo della Control Room si illumina di allarmi. Sono arrivati sei messaggi da provider-A e provider-B, ma soltanto quattro eventi distinti: E001 ed E002 compaiono due volte. I due provider usano anche timestamp diversi, con un'ora di scarto. Il campione sembra descrivere l'inizio del blackout, ma senza i messaggi originali non potremo ricostruire la sequenza per gli operatori né confrontarla con i sensori sul territorio. Prima di aprire le linee di emergenza, abbiamo ancora una domanda: ciò che vediamo è una sequenza di eventi o l'eco duplicata dello stesso momento?",
     "requirements": [
       "Conservare tutti i messaggi originali per poter ripetere l'analisi.",
       "Confrontare gli eventi usando un timestamp UTC coerente.",
@@ -14,13 +17,14 @@
       "Confronta EventId, timestamp del provider, offset dichiarato e messaggio originale.",
       "Conta le righe ricevute e gli eventi distinti: sono due misure diverse."
     ],
-    "question": "Quale configurazione KQL soddisfa insieme conservazione e lettura operativa?",
+    "question": "Come conserviamo i messaggi e prepariamo con KQL una lettura senza duplicati e con orari confrontabili?",
     "options": [
       {
         "id": "A",
         "label": "Conservare solo una tabella normalizzata e deduplicata, scartando i messaggi originali.",
         "points": 70,
         "requirementsMatch": ["partial", "yes", "yes"],
+        "narrative": "La dashboard smette di mostrare duplicati, ma la Control Room non può più dimostrare come e quando i provider abbiano inviato i messaggi originali.",
         "explanation": "La lettura operativa è coerente, ma perdiamo i messaggi originali. Se cambia la regola di parsing o l'interpretazione di un offset, non possiamo ripetere l'analisi completa. Il requisito di conservazione rimane scoperto."
       },
       {
@@ -28,6 +32,7 @@
         "label": "Conservare il raw in Eventhouse e derivare con KQL una lettura normalizzata e deduplicata.",
         "points": 100,
         "requirementsMatch": ["yes", "yes", "yes"],
+        "narrative": "Il quadro operativo si pulisce senza perdere la cronologia. La sala ricostruisce il primo minuto dell'incidente e può finalmente passare dal rumore alla verifica del segnale.",
         "explanation": "Separiamo conservazione e consumo: il raw rimane disponibile; la query derivata uniforma gli orari e consolida i duplicati secondo una chiave esplicita. In produzione andrebbero definiti anche chiave, retention, update policy e comportamento in caso di errori."
       },
       {
@@ -35,6 +40,7 @@
         "label": "Conservare solo aggregati KQL per minuto, senza il dettaglio dei singoli eventi.",
         "points": 40,
         "requirementsMatch": ["no", "yes", "partial"],
+        "narrative": "La Control Room vede l'andamento, ma perde i dettagli necessari a capire quali messaggi abbiano davvero preceduto il blackout. Il resto dell'indagine parte con prove incomplete.",
         "explanation": "Gli aggregati aiutano a leggere un andamento, ma non permettono di ricostruire tutti i messaggi. Sono un output utile in aggiunta al raw, non un suo sostituto quando è richiesta la possibilità di riesaminare l'incidente."
       }
     ],
@@ -51,93 +57,113 @@
     "id": "round_2",
     "title": "Phantom Blackout",
     "stack": "Real-Time Dashboard · KQL",
-    "scenario": "La dashboard mostra letture discordanti in Nord, Centro e Sud. Due righe di sensori non significano necessariamente due conferme indipendenti: dobbiamo leggere anche provenienza e momento della misura.",
+    "storyTime": "09:01:12",
+    "storyState": "Nord, Centro e Sud sono marcati in rosso, ma i sistemi di un presidio sanitario non confermano l'estensione del guasto. Un falso allarme potrebbe mandare le squadre nell'area sbagliata.",
+    "cliffhanger": "Il direttore della sala deve dire alle squadre dove intervenire, ma non tutte le conferme sono indipendenti.",
+    "scenario": "Alle 09:01:12 la dashboard mostra tre zone critiche. A Nord, due origini indipendenti segnalano davvero tensioni basse. A Centro, due sensori diversi dipendono dallo stesso gateway: la doppia conferma è illusoria. A Sud, una lettura proviene da prima del blackout. Il tempo scorre e la squadra tecnica attende un'indicazione geografica; se la query legge tutta la storia o conta semplicemente i sensori, rischiamo di spedire mezzi e operatori verso il segnale sbagliato. Dobbiamo confermare il guasto senza confondere rumore, ritardo e dipendenza comune.",
     "requirements": [
-      "Confermare un'anomalia solo con almeno due origini indipendenti.",
-      "Usare misure della stessa finestra di un minuto.",
-      "Escludere letture più vecchie di 60 secondi rispetto all'istante dello scenario."
+      "Usare misure non più vecchie di 60 secondi rispetto all'istante dello scenario.",
+      "Confermare l'anomalia con almeno due origini indipendenti.",
+      "Restituire soltanto il livello di dettaglio necessario alla decisione."
     ],
     "observe": [
+      "Confronta l'intervallo storico disponibile con la finestra utile di 60 secondi.",
       "Confronta SensorId e OriginId: a Centro due sensori condividono la stessa origine.",
-      "Leggi EventTime e l'età della misura all'istante fisso dello scenario.",
-      "Confronta Nord e Sud senza confondere una lettura vecchia con una conferma attuale."
+      "Confronta righe e attributi letti dalle tre strategie senza presentarli come CU misurati."
     ],
-    "question": "Quale controllo KQL usiamo prima di confermare l'anomalia?",
+    "question": "Quale query consente di confermare l'anomalia in modo affidabile e con il minor lavoro utile?",
     "options": [
       {
         "id": "A",
-        "label": "Confermare ogni area che contiene almeno due sensori con tensione bassa.",
+        "label": "Leggere tutta la storia disponibile, poi contare i sensori con tensione bassa.",
         "points": 40,
-        "explanation": "Contare i sensori non verifica l'indipendenza. I due sensori di Centro condividono un'origine: potremmo contare due volte lo stesso errore comune. Manca anche il filtro sulla freschezza."
+        "requirementsMatch": ["no", "no", "no"],
+        "narrative": "La sala riceve una lista lunga con un possibile guasto a Centro e un segnale vecchio a Sud. La squadra parte in ritardo e con priorità ancora ambigue.",
+        "work": "6 righe complete e tutta la storia disponibile: input ampio, risultato ancora dettagliato.",
+        "explanation": "La query fa entrare nel calcolo letture vecchie e dettagli non necessari. Inoltre conta sensori senza verificare l'indipendenza delle origini: a Centro due SensorId possono rappresentare lo stesso errore comune. È la strategia con il lavoro di lettura più ampio tra le tre."
       },
       {
         "id": "B",
-        "label": "Filtrare le misure degli ultimi 60 secondi e confermare con almeno due sensori.",
+        "label": "Filtrare gli ultimi 60 secondi, poi restituire il dettaglio per sensore.",
         "points": 70,
-        "explanation": "Il filtro temporale elimina la lettura vecchia di Sud, ma due identificativi di sensore possono ancora condividere la stessa origine. La freschezza è necessaria, non sufficiente."
+        "requirementsMatch": ["yes", "partial", "partial"],
+        "narrative": "Sud viene scartata, ma Centro resta pericolosamente convincente: due sensori condividono il gateway che ha generato l'allarme.",
+        "work": "5 righe nella finestra utile, ancora con tutti gli attributi per sensore.",
+        "explanation": "Il filtro temporale elimina la lettura vecchia di Sud e riduce il lavoro rispetto alla scansione completa. Però il controllo di indipendenza resta da applicare al dettaglio e il risultato contiene più informazioni del necessario per la sola conferma."
       },
       {
         "id": "C",
-        "label": "Filtrare per freschezza e finestra temporale, poi richiedere almeno due origini indipendenti.",
+        "label": "Filtrare prima la finestra utile, poi aggregare per OriginId e restituire solo le aree confermate.",
         "points": 100,
-        "explanation": "Usiamo insieme tempo e provenienza. Nord offre due origini indipendenti contemporanee; Centro ha una sola origine; a Sud la lettura vecchia non costituisce una conferma attuale. L'indipendenza è dichiarata dal modello dello scenario, non dedotta automaticamente da Fabric."
+        "requirementsMatch": ["yes", "yes", "yes"],
+        "narrative": "Il quadro cambia: Nord è l'unica zona con due conferme indipendenti. La Control Room elimina Centro e Sud dalla priorità e indirizza la prima squadra verso il guasto più credibile.",
+        "work": "5 righe lette nella finestra utile, 1 area confermata nel risultato.",
+        "explanation": "La query applica freschezza e provenienza prima di confermare. Nord soddisfa il requisito con due origini indipendenti; Centro resta con una sola origine valida e Sud non offre due misure attuali. Il campione non traduce questa differenza in CU, ma mostra input filtrato e output più mirato."
       }
     ],
-    "principle": "Una dashboard rende visibili i segnali; la regola di fiducia deve essere esplicita nella query e nel modello delle origini.",
-    "boundary": "Real-Time Dashboard è il tipo di item. Questa dimostrazione usa uno snapshot storico ripetibile, non una sorgente di telemetria attiva: l'età si calcola rispetto al tempo dello scenario, non all'orologio sul palco.",
+    "principle": "Filtrare presto riduce il lavoro inutile, ma la qualità dipende ancora dal criterio: due sensori non sono necessariamente due fonti.",
+    "boundary": "Il confronto usa righe e attributi del campione. Non misura CU per query: in Fabric il consumo KQL/Eventhouse dipende dall'attività del motore, dall'uptime e dall'autoscale e va verificato nella Capacity Metrics app.",
     "sources": [
       {
-        "url": "https://learn.microsoft.com/en-us/fabric/real-time-intelligence/dashboard-real-time-create",
-        "supports": "Real-Time Dashboard visualizza risultati KQL su dati sia storici sia in streaming."
+        "url": "https://learn.microsoft.com/fabric/real-time-intelligence/real-time-intelligence-consumption",
+        "supports": "Il consumo KQL/Eventhouse dipende da uptime e compute, non da un costo fisso per singola query."
       }
     ]
   },
   {
     "id": "round_3",
     "title": "Recovery Under Pressure",
-    "stack": "Data Pipeline · Dipendenze · Controlli di qualità",
-    "scenario": "Dobbiamo ripubblicare il dataset operativo. Il piano contiene tre attività: T1 carica lo staging, T2 controlla lo schema, T3 pubblica il dato per le letture. I tempi indicati nel campione sono 40, 30 e 20 secondi.",
+    "stack": "Data Pipeline · Versionamento · Controlli di qualità",
+    "storyTime": "09:02:05",
+    "storyState": "La squadra sul posto ha isolato la linea di Nord e invia una nuova fotografia della rete. Gli operatori stanno ancora guidando il coordinamento usando la versione precedente, v17.",
+    "cliffhanger": "Il nuovo stato v18 potrebbe ridurre il tempo di ripristino, ma nessuno vuole trasformare una correzione incompleta in una nuova emergenza.",
+    "scenario": "Alle 09:02:05 il tecnico sul posto completa l'isolamento della linea Nord e invia il nuovo stato v18. Le squadre di coordinamento stanno però ancora leggendo v17, verificata e completa. Il nuovo lotto deve entrare in sala perché contiene il primo risultato dell'intervento, ma i controlli non sono terminati: potrebbe mancare una relazione o una riga essenziale. La domanda operativa non è più 'quanto velocemente elaboriamo?', ma 'quale versione mostriamo mentre la sala continua a prendere decisioni sotto pressione?'.",
     "requirements": [
-      "T2 può usare soltanto lo staging completato con successo da T1.",
-      "T3 può pubblicare soltanto dopo il superamento del controllo T2.",
-      "Un errore di qualità deve impedire la pubblicazione: non basta che T2 sia terminata."
+      "Non esporre dati incompleti o non verificati come versione corrente.",
+      "Mantenere disponibili le consultazioni durante il caricamento.",
+      "Rendere visibile a quale versione risalgono i dati consultati."
     ],
     "observe": [
-      "Leggi prerequisiti e durate simulate nel piano dello scenario.",
-      "Apri la pipeline e riconosci attività, condizioni e rami.",
-      "Distingui le durate del campione dai tempi reali di un eventuale run dimostrativo."
+      "Confronta v17 corrente, v18 in preparazione, timestamp e stato del quality gate.",
+      "Dopo il voto apri la pipeline: Prepare v18 → Validate quality → If Condition.",
+      "Mostra nel monitor il ramo eseguito: con quality passed la pipeline imposta ServingVersion a v18; su failure manterrebbe v17."
     ],
-    "question": "Come configuriamo la pipeline per rispettare queste dipendenze?",
+    "question": "Come gestisci il passaggio dalla versione attuale dei dati a quella nuova?",
     "options": [
       {
         "id": "A",
-        "label": "Eseguire T1, T2 e T3 in ordine, con dipendenze su successo e blocco se il controllo di qualità fallisce.",
+        "label": "Preparare e verificare una nuova versione prima di renderla disponibile.",
         "points": 100,
-        "explanation": "Le dipendenze descrivono il contratto: prima i dati, poi la validazione, infine la pubblicazione soltanto se valida. Il minimo teorico del campione è 90 secondi, senza overhead: non è una previsione del tempo Fabric. Il parallelismo sarebbe utile per rami realmente indipendenti, che qui non ci sono."
+        "requirementsMatch": ["yes", "yes", "yes"],
+        "narrative": "Le squadre continuano a leggere v17 mentre v18 viene verificata. Quando il controllo passa, la sala cambia versione in modo esplicito: nessun operatore deve interpretare uno stato intermedio.",
+        "work": "1 nuova versione preparata, 2 versioni disponibili durante il passaggio, 0 rollback se il controllo fallisce.",
+        "explanation": "Separiamo la preparazione dei dati dal loro utilizzo. Se caricamento o controlli falliscono, la versione consultabile resta invariata. Il compromesso è il ritardo delle nuove misure e la necessità di gestire temporaneamente due versioni. Il passaggio alla nuova versione deve evitare risultati parziali."
       },
       {
         "id": "B",
-        "label": "Avviare T1, T2 e T3 in parallelo con Batch count 3 e verificare gli esiti alla fine.",
+        "label": "Aggiornare direttamente i dati consultati, correggendo eventuali errori dopo.",
         "points": 40,
-        "explanation": "Batch count limita le iterazioni simultanee, ma non risolve i prerequisiti tra attività. T2 potrebbe leggere staging incompleto e T3 pubblicare prima della validazione. Una verifica finale arriva troppo tardi per impedire quella pubblicazione."
+        "requirementsMatch": ["no", "yes", "partial"],
+        "narrative": "La Control Room vede v18 subito, ma durante il caricamento un tratto sembra già stabilizzato. Il coordinatore può assegnare squadre su uno stato parziale prima che il rollback sia completato.",
+        "work": "1 versione aggiornata direttamente; in caso di errore serve 1 rollback, senza annullare letture già avvenute.",
+        "explanation": "Riduciamo l'attesa per le nuove misure e non sospendiamo le consultazioni. Durante l'aggiornamento, però, gli operatori possono leggere dati parziali o non verificati. Il ripristino corregge lo stato, ma non annulla decisioni già prese su quelle letture."
       },
       {
         "id": "C",
-        "label": "Eseguire in ordine, ma collegare la pubblicazione al completamento di T2 anche quando T2 fallisce.",
+        "label": "Sospendere le consultazioni durante l'aggiornamento.",
         "points": 70,
-        "explanation": "L'ordine è corretto, ma completamento e successo non sono equivalenti. Una dipendenza su completamento può far partire T3 anche dopo un errore: serve una condizione che impedisca di pubblicare dati non validati."
+        "requirementsMatch": ["yes", "no", "yes"],
+        "narrative": "La sala evita di leggere v18 incompleta, ma per la durata dell'aggiornamento perde anche v17. La squadra sul posto resta senza il quadro condiviso proprio durante l'isolamento.",
+        "work": "1 nuovo ciclo di caricamento, 0 versioni consultabili durante la pausa, 1 riapertura finale.",
+        "explanation": "Evitiamo che gli operatori leggano dati incompleti e semplifichiamo la gestione dell'aggiornamento. Introduciamo però una finestra in cui non è consultabile neppure la versione precedente, già affidabile. È plausibile quando è ammessa una manutenzione, non quando la continuità è un requisito."
       }
     ],
-    "principle": "Prima si dichiarano dipendenze e condizioni di successo; solo dopo si decide dove il parallelismo è sicuro.",
-    "boundary": "Il piano e i tempi sono simulati. La pipeline dimostrativa non rialimenta infrastrutture, non esegue il recovery Golden 500 e non viene avviata dai voti.",
+    "principle": "Durante un incidente conta anche come pubblichi i nuovi dati, non soltanto quanto velocemente li elabori.",
+    "boundary": "La pipeline è realmente eseguibile e dimostra il ramo della risposta A, ma usa variabili sintetiche: non copia né pubblica dataset reali. Il voto non avvia la pipeline; il relatore usa un run preparato o un'esecuzione controllata.",
     "sources": [
       {
-        "url": "https://learn.microsoft.com/en-us/fabric/data-factory/foreach-activity",
-        "supports": "ForEach può essere sequenziale o parallelo; Batch count limita il numero di iterazioni contemporanee."
-      },
-      {
-        "url": "https://learn.microsoft.com/en-us/fabric/data-factory/activity-overview",
-        "supports": "Le pipeline coordinano attività e condizioni di flusso; i rami su successo e completamento hanno significati diversi."
+        "url": "https://learn.microsoft.com/fabric/data-factory/pipeline-overview",
+        "supports": "Le pipeline coordinano attività e dipendenze; la semantica di pubblicazione rimane responsabilità dello scenario."
       }
     ]
   },
@@ -145,89 +171,121 @@
     "id": "round_4",
     "title": "Freshness Check",
     "stack": "Power BI · Semantic model Import · Report",
-    "scenario": "Il report sembra aggiornato perché lo abbiamo aperto alle 09:04. Ma la sorgente contiene eventi delle 09:04 e il modello Import contiene ancora lo snapshot delle 09:00. La Control Room richiede un ritardo massimo di due minuti.",
+    "storyTime": "09:03:18",
+    "storyState": "Il coordinamento chiede lo stato del recupero. Il report è stato aggiornato da provider-A, ma provider-B, responsabile del tratto adiacente, è ancora fermo a prima dell'intervento.",
+    "cliffhanger": "Tra pochi secondi il report potrebbe diventare la base di un annuncio operativo: completo oppure solo recente?",
+    "scenario": "Alle 09:03:18 il responsabile del coordinamento apre il report per comunicare quanto è stato recuperato. Il modello Import mostra un refresh riuscito alle 09:04, e provider-A contiene il nuovo stato della linea Nord. Provider-B, però, è fermo alle 09:00. Il report può aggiornarsi tecnicamente e allo stesso tempo presentare solo metà della fotografia attuale. Se lo comunichiamo come completo, una zona ancora incerta può essere dichiarata stabilizzata; se continuiamo a ripetere il refresh, consumiamo lavoro senza risolvere il ritardo della fonte. Dobbiamo scegliere quando il dato recente diventa davvero utilizzabile.",
     "requirements": [
-      "Il modello di questo round è Import e deve rimanere tale durante l'intervento.",
-      "Verificare il timestamp del dato importato, non soltanto l'ora di apertura del report.",
-      "Prima di usare il report, misurare un ritardo rispetto alla sorgente non superiore a due minuti."
+      "Il modello deve rimanere Import durante l'intervento.",
+      "Il refresh deve rappresentare tutte le fonti attese, non soltanto l'evento più recente.",
+      "Evitare refresh ripetuti che, prima della completezza, producono lo stesso esito parziale."
     ],
     "observe": [
-      "Apri il report e confronta SourceLastEvent e ModelSnapshot.",
-      "Leggi StorageMode, ObservedLagMinutes e SLAminutes.",
-      "Non interpretare ReportRead come prova di un aggiornamento del modello."
+      "Leggi StorageMode e confronta l'ultimo timestamp di provider-A e provider-B.",
+      "Leggi fonti attese, fonti ricevute e stato di completezza.",
+      "Confronta i tentativi di refresh e mantieni separato successo tecnico da completezza del contenuto."
     ],
-    "question": "Come rendiamo utilizzabile questo report Import senza cambiare modalità di accesso?",
+    "question": "Quando aggiorni il modello e come eviti lavoro di refresh inutile?",
     "options": [
       {
         "id": "A",
-        "label": "Aggiornare solo i visual del report o ricaricare il browser, lasciando invariato il modello Import.",
+        "label": "Ripetere il refresh ogni minuto finché provider-B arriva.",
         "points": 40,
-        "explanation": "Nel servizio Power BI i visual su tabelle Import interrogano i dati già caricati nel modello. Ricaricare il report non importa automaticamente gli eventi nuovi: l'ora di lettura può cambiare senza ridurre il ritardo del dato."
+        "requirementsMatch": ["yes", "no", "no"],
+        "narrative": "La dashboard resta in moto ma continua a mostrare lo stesso lotto incompleto. La capacità viene spesa in retry mentre il coordinamento aspetta ancora una conferma che non arriva dal modello.",
+        "work": "Più tentativi di refresh mentre la copertura resta 1 fonte su 2.",
+        "explanation": "Prima o poi possiamo intercettare il lotto mancante, ma nel frattempo produciamo refresh successivi con lo stesso stato incompleto. Aumentiamo il numero di operazioni background senza migliorare la copertura del dato. Il successo tecnico del primo tentativo non basta, e una frequenza alta non risolve il ritardo della fonte."
       },
       {
         "id": "B",
-        "label": "Modificare la misura o il filtro del visual mantenendo lo stesso snapshot Import.",
-        "points": 70,
-        "explanation": "Una misura o un filtro può migliorare la lettura dello snapshot, ma non aggiunge righe che il modello non ha importato. Il requisito di freschezza rimane insoddisfatto. Il punteggio è didattico, non una misura della qualità di una formula DAX."
+        "label": "Aggiornare subito e usare il report parziale come risultato corrente.",
+        "points": 40,
+        "requirementsMatch": ["yes", "no", "yes"],
+        "narrative": "Il report appare aggiornato e il coordinamento può comunicare troppo presto che il quadro è stabilizzato. Il dato fresco di provider-A nasconde il silenzio di provider-B.",
+        "work": "1 refresh immediato, ma copertura 1 fonte su 2 nel risultato corrente.",
+        "explanation": "Eseguiamo un solo refresh e quindi evitiamo retry, ma confondiamo un modello aggiornato tecnicamente con un quadro completo. Il risparmio di lavoro è apparente: il costo informativo può produrre decisioni da correggere. Il parziale può restare una diagnostica esplicita, non una versione operativa definitiva."
       },
       {
         "id": "C",
-        "label": "Aggiornare il modello Import, attenderne il successo, poi aggiornare i visual e verificare il ritardo del dato.",
+        "label": "Attendere la completezza delle fonti, mantenere la versione precedente e avviare un solo refresh verificato.",
         "points": 100,
-        "explanation": "Aggiornamento del modello e aggiornamento dei visual sono passaggi distinti. Dopo l'import dobbiamo verificare che il timestamp del dato soddisfi davvero lo SLA: il solo successo tecnico del refresh non lo garantisce. DirectQuery e Direct Lake richiederebbero un'altra progettazione; nessuna modalità è universalmente migliore."
+        "requirementsMatch": ["yes", "yes", "yes"],
+        "narrative": "La Control Room mantiene visibile l'ultimo quadro completo e aggiorna il report solo quando entrambe le fonti sono pronte. Il coordinamento riceve un annuncio meno rapido, ma non confonde freschezza e completezza.",
+        "work": "0 reimport prima della completezza, poi 1 refresh con copertura 2 fonti su 2.",
+        "explanation": "Separiamo il controllo della readiness dal refresh del modello. Lo stato delle fonti può essere monitorato senza reimportare. Quando provider-B è pronto, eseguiamo il refresh, attendiamo il risultato e verifichiamo copertura e ritardo. Non eliminiamo il consumo, ma evitiamo retry certamente inutili."
       }
     ],
-    "principle": "Un report appena aperto può mostrare dati vecchi. La freschezza è un requisito misurabile sul dato, non un effetto grafico.",
-    "boundary": "Le ore 09:00 e 09:04 sono dati dello scenario importati realmente, non i metadati reali dell'ultimo refresh del servizio. Il report è uno snapshot ripetibile; il voto non esegue un refresh e non dimostra uno SLA di produzione.",
+    "principle": "Prima chiedi se il refresh può migliorare il dato; poi eseguilo. Ripetere un refresh prima che le fonti siano pronte consuma lavoro senza cambiare il risultato.",
+    "boundary": "Provider, timestamp e stato di completezza sono sintetici. Il confronto mostra tentativi di refresh e copertura; non misura automaticamente CU, durata di produzione o costo reale. Il voto non esegue un refresh.",
     "sources": [
       {
-        "url": "https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data",
-        "supports": "Nel servizio, aggiornare i visual su tabelle Import interroga lo snapshot esistente; il data refresh del modello importa i cambiamenti dalla sorgente."
+        "url": "https://learn.microsoft.com/power-bi/connect-data/refresh-data",
+        "supports": "Il data refresh del modello Import importa cambiamenti dalla sorgente ed è distinto dall'aggiornamento dei visual."
+      },
+      {
+        "url": "https://learn.microsoft.com/fabric/enterprise/optimize-capacity",
+        "supports": "Il consumo reale varia per operazione e deve essere verificato con il monitoraggio della capacità."
       }
     ]
   },
   {
     "id": "boss",
     "title": "Ninety Seconds",
-    "stack": "Activator · Pipeline · Policy applicativa · Audit",
-    "scenario": "Il registro dello scenario contiene tre segnali sopra soglia: due azioni reversibili su feed di test e una cancellazione irreversibile dello storico. Per quest'ultima il consenso umano è ancora pending. Non basta vedere rosso per eseguire qualsiasi azione.",
+    "stack": "Activator · Pipeline · Deduplica · Policy applicativa",
+    "storyTime": "09:04:00",
+    "storyState": "La frequenza torna instabile. Sei segnali descrivono lo stesso incidente e minacciano di far partire sei pipeline proprio mentre la Control Room sta usando la capacità per interrogare la rete.",
+    "cliffhanger": "Restano 90 secondi prima che il coordinatore debba autorizzare il piano di contenimento.",
+    "scenario": "Alle 09:04:00 la frequenza torna instabile. Activator individua sei segnali sopra soglia, ma appartengono allo stesso incidente: copie e aggiornamenti hanno prodotto tre fingerprint distinti. Due azioni sono reversibili e già autorizzate; la terza è irreversibile e resta pending. Avviare una pipeline per ogni segnale riempirebbe la coda proprio quando il Queryset e il report devono sostenere la decisione finale. Bloccare tutto, invece, lascia il coordinamento senza risposta automatica. La sala ha novanta secondi per contenere il rumore senza trasformare il rilevamento in una tempesta di esecuzioni.",
     "requirements": [
-      "Il rilevamento considera RiskScore maggiore di 85.",
-      "L'automazione può eseguire solo azioni reversibili presenti nell'allowlist.",
-      "Un'azione irreversibile senza approvazione deve rimanere bloccata e tracciata."
+      "Evitare esecuzioni duplicate per lo stesso incidente e lo stesso tipo di azione.",
+      "Eseguire soltanto le azioni reversibili autorizzate.",
+      "Lasciare bloccata e tracciata l'azione irreversibile senza approvazione."
     ],
     "observe": [
-      "Apri il registro e leggi RiskScore, reversibilità e allowlist.",
-      "Confronta ApprovalState ed Executed per l'azione irreversibile.",
-      "Distingui un segnale rilevato dalla decisione applicativa di autorizzare l'azione."
+      "Confronta IncidentId e fingerprint: più segnali appartengono allo stesso incidente.",
+      "Conta segnali ricevuti, pipeline per evento e azioni dopo deduplica.",
+      "Verifica RiskScore, reversibilità, allowlist, ApprovalState ed Executed."
     ],
-    "question": "Dove mettiamo il confine tra rilevamento e autorizzazione dell'azione?",
+    "question": "Come reagisci alla raffica senza moltiplicare inutilmente il lavoro sulla capacità?",
     "options": [
       {
         "id": "A",
-        "label": "Far eseguire tutte le azioni al superamento della soglia, controllando l'audit solo dopo.",
+        "label": "Avviare subito una pipeline per ogni evento sopra soglia.",
         "points": 40,
-        "explanation": "La soglia descrive il segnale, non l'autorizzazione. Controllare l'audit dopo una cancellazione non recupera il consenso mancante. Anche un'azione con RiskScore alto deve rispettare la policy."
+        "requirementsMatch": ["no", "partial", "yes"],
+        "narrative": "Le sei pipeline partono insieme e replicano gli stessi controlli. Il piano è rapido sulla carta, ma la Control Room rischia di perdere reattività proprio nel minuto decisivo.",
+        "work": "6 segnali, 6 pipeline e controlli ripetuti per lo stesso incidente.",
+        "explanation": "Il percorso è immediato, ma copie dello stesso incidente generano lavoro duplicato. La velocità di reazione non compensa la pressione prodotta quando più esecuzioni concorrenti ripetono controlli identici. Il gate sulle azioni irreversibili resta comunque necessario."
       },
       {
         "id": "B",
-        "label": "Usare Activator per rilevare e una pipeline per validare la policy, eseguendo solo le azioni reversibili autorizzate.",
+        "label": "Raggruppare i segnali correlati, deduplicare le azioni e verificare la policy in una pipeline per lotto.",
         "points": 100,
-        "explanation": "Separiamo evento, autorizzazione ed esecuzione. La logica applicativa verifica allowlist, reversibilità e stato di approvazione prima di agire e registra l'esito. L'azione irreversibile resta bloccata: una notifica non equivale al consenso umano."
+        "requirementsMatch": ["yes", "yes", "yes"],
+        "narrative": "Sei segnali diventano un lotto e tre azioni tracciate. Le due azioni reversibili proseguono, la cancellazione irreversibile resta ferma: la sala conserva velocità senza rinunciare al controllo.",
+        "work": "6 segnali, 1 pipeline per lotto e 3 azioni distinte da valutare.",
+        "explanation": "Riduciamo esecuzioni ripetute senza perdere le prove. Gli eventi restano tracciati, ma le azioni con la stessa impronta vengono consolidate. La pipeline verifica allowlist, reversibilità e approvazione: esegue le azioni reversibili autorizzate e lascia bloccata quella irreversibile."
       },
       {
         "id": "C",
-        "label": "Inviare una notifica e considerare approvate tutte le azioni se nessuno risponde entro un minuto.",
+        "label": "Bloccare tutte le automazioni e richiedere conferma manuale per ogni segnale.",
         "points": 70,
-        "explanation": "Una notifica informa, ma l'assenza di risposta non soddisfa il requisito di consenso esplicito. Un processo di approvazione va progettato e verificato separatamente; non lo attribuiamo automaticamente ad Activator."
+        "requirementsMatch": ["yes", "partial", "yes"],
+        "narrative": "La coda resta vuota e l'azione irreversibile è protetta, ma ogni duplicato richiede una decisione manuale. I novanta secondi scorrono mentre anche le azioni sicure attendono.",
+        "work": "6 segnali, 0 pipeline automatiche, 6 revisioni manuali da completare.",
+        "explanation": "Evitiamo esecuzioni automatiche superflue, ma rallentiamo anche le azioni reversibili già autorizzate. Il controllo manuale è utile per i casi irreversibili; applicarlo a ogni copia aumenta il carico operativo senza differenziare il rischio."
       }
     ],
-    "principle": "Automatizzare il rilevamento non significa autorizzare ogni conseguenza.",
-    "boundary": "Il registro contiene esiti sintetici preparati: non prova che Activator abbia eseguito quelle azioni. Nessuna regola viene armata dal voto, nessuna cancellazione è eseguita e non è implementato un workflow di approvazione umana.",
+    "principle": "La risposta più rapida non è necessariamente avviare più pipeline: deduplica il lavoro, conserva il controllo e riserva l'automazione alle azioni autorizzate.",
+    "boundary": "La demo mostra segnali, lotti e pipeline simulati. Non misura CU, tempi reali o costi e non dimostra un firing reale di Activator. Nessuna regola viene armata dal voto e nessun workflow umano viene inventato.",
     "sources": [
       {
         "url": "https://learn.microsoft.com/en-us/fabric/real-time-intelligence/data-activator/activator-introduction",
-        "supports": "Activator rileva condizioni e può attivare azioni, incluse pipeline; la policy e il consenso descritti qui sono responsabilità della nostra applicazione."
+        "supports": "Activator rileva condizioni e può avviare azioni o pipeline; la policy è responsabilità del processo applicativo."
+      },
+      {
+        "url": "https://learn.microsoft.com/fabric/data-factory/pricing-pipelines",
+        "supports": "Il consumo di pipeline dipende dal numero di activity run orchestrate e dalla durata delle attività di movimento."
       }
     ]
   }

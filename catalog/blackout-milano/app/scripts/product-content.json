@@ -1,0 +1,67 @@
+{
+  "achievements": {
+    "budget-keeper": "Capacity Keeper — Final Capacity Reserve >= 30",
+    "cascade-breaker": "Cascade Breaker — Final Grid Stability >= 75",
+    "data-skeptic": "Trust, but Verify — Earn 100 points in the KQL round (round 2)",
+    "first-signal": "Signal Acquired — Complete the first round",
+    "grid-guardian": "Guardian of the Grid — Earn at least 450 points"
+  },
+  "finalDescriptions": {
+    "digital-firefighter": "The blackout is stopped through recovery and manual interventions. The city is safe, but the post-mortem will be long.",
+    "emergency-operator": "The crisis is resolved, but technical debt, high costs and some degraded services remain.",
+    "resilience-architect": "The city is saved with a controlled compromise on capacity, cost or recovery time.",
+    "guardian-of-the-grid": "Milano is stabilized, essential services remain operational and the complete incident sequence is available for analysis."
+  },
+  "content": {
+    "round_1": {
+      "title": "The Data Storm",
+      "incident": "Twenty-eight thousand events per second, 7% duplicates and timestamps from two suppliers. The full incident sequence must remain reconstructable after the crisis.",
+      "workload": "Eventstream, Eventhouse",
+      "options": {
+        "A": { "label": "Normalize and deduplicate before operational persistence", "motivo": "Improves quality and consumption immediately, but may remove evidence." },
+        "B": { "label": "Retain all raw data and build a derived operational view", "motivo": "Meets the full reconstruction requirement, but consumes more capacity." },
+        "C": { "label": "Aggregate every ten seconds, retaining detail only for critical assets", "motivo": "Keeps the Control Room responsive, but limits forensic analysis." }
+      }
+    },
+    "round_2": {
+      "title": "Phantom Blackout",
+      "incident": "Three districts report a voltage drop. Hospital systems do not confirm it. Some sensors may be faulty or delayed.",
+      "workload": "Eventhouse, KQL Queryset",
+      "options": {
+        "A": { "label": "Temporarily use the most consistent source in the last ten minutes", "motivo": "Fast, but turns recent correlation into unverified authority." },
+        "B": { "label": "Weight each reading by historical sensor reliability", "motivo": "Sophisticated, but the first minutes of the crisis have contaminated historical reliability." },
+        "C": { "label": "Confirm the anomaly when two independent sources agree in the same time window", "motivo": "Reduces dependence on a single source." }
+      }
+    },
+    "round_3": {
+      "title": "Recovery Under Pressure",
+      "incident": "One line supplies a hospital, a metro station and two districts. Restoring all loads too quickly can cause a second blackout.",
+      "workload": "Data Factory (illustrative, non-blocking)",
+      "options": {
+        "A": { "label": "Restore progressively, starting from assets with the most dependencies", "motivo": "Reduces the probability of another cascade." },
+        "B": { "label": "Restore the three most affected districts in parallel", "motivo": "Restores many users quickly, but creates a dangerous peak." },
+        "C": { "label": "Stabilize critical services and defer nonessential loads", "motivo": "Protects critical services, but leaves some grid dependencies unresolved." }
+      }
+    },
+    "round_4": {
+      "title": "The Last Megawatts",
+      "incident": "Remaining generation cannot serve everyone. The Lakehouse contains dependencies, priorities and incident history.",
+      "workload": "Lakehouse (precomputed, no live Spark session)",
+      "options": {
+        "A": { "label": "Maximize the total number of citizens restored", "motivo": "Produces a visible result, but may supply fragile assets." },
+        "B": { "label": "Guarantee the most critical services first", "motivo": "Protects essential assets, but does not always reduce the cause of the fault." },
+        "C": { "label": "Minimize the probability of a second blackout", "motivo": "Considers dependencies and protects the system as a whole." }
+      }
+    },
+    "boss": {
+      "title": "Ninety Seconds",
+      "incident": "Capacity exceeds 85%, frequency becomes unstable again and two hospitals depend on the same line. Ninety narrative seconds remain.",
+      "workload": "Activator (illustrative, non-blocking)",
+      "options": {
+        "A": { "label": "Automatically execute the entire containment plan", "motivo": "Fast, but includes high-impact operations based on imperfect data." },
+        "B": { "label": "Automatically execute only reversible actions and prepare the others", "motivo": "Combines speed with damage control." },
+        "C": { "label": "Generate a recommendation and require human confirmation for every action", "motivo": "Preserves complete human control, but risks exceeding the available window." }
+      }
+    }
+  }
+}

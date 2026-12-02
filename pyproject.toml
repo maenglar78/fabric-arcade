@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fabric-arcade"
-version = "0.6.2"
+version = "0.7.0"
 description = "🎮 Learn Microsoft Fabric by Playing - Gamified tutorials and demos"
 readme = "README.md"
 license = {text = "MIT"}
@@ -63,17 +63,32 @@ fabric-arcade = "fabric_arcade.cli:main"
 arcade = "fabric_arcade.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["fabric_arcade"]
+only-include = ["fabric_arcade", "catalog"]
 
-[tool.hatch.build.targets.wheel.force-include]
+[tool.hatch.build.targets.wheel.sources]
 "catalog" = "fabric_arcade/_catalog"
+
+[tool.hatch.build]
+exclude = [
+    "node_modules",
+    "/catalog/blackout-milano/app",
+    "/catalog/blackout-milano/control-room",
+    "/catalog/blackout-milano/engine",
+    "/catalog/blackout-milano/eventstream",
+    "/catalog/blackout-milano/golden",
+    "/catalog/blackout-milano/notebooks",
+    "/catalog/blackout-milano/queryset",
+    "/catalog/blackout-milano/rti",
+    "/catalog/blackout-milano/runtime",
+    "/catalog/blackout-milano/schemas",
+]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "fabric_arcade/**",
-    "catalog/**",
-    "README.md",
-    "LICENSE",
+    "/fabric_arcade/**",
+    "/catalog/**",
+    "/README.md",
+    "/LICENSE",
 ]
 
 [tool.ruff]

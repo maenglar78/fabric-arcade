@@ -16,8 +16,25 @@ def sync_game() -> None:
     frontend = Path(__file__).resolve().parents[1] / "packages" / "frontend"
     generated = frontend / "src" / "generated"
     generated.mkdir(parents=True, exist_ok=True)
+    data = build_game_data()
+    product = json.loads(
+        Path(__file__).with_name("product-content.json").read_text(encoding="utf-8")
+    )
+    if set(product["content"]) != set(data["content"]):
+        raise ValueError("English product content must cover every round")
+    if set(product["achievements"]) != set(data["achievements"]):
+        raise ValueError("English product content must cover every achievement")
+    if set(product["finalDescriptions"]) != {rank["finalId"] for rank in data["ranks"]}:
+        raise ValueError("English product content must cover every final rank")
+    for round_id, content in product["content"].items():
+        if set(content["options"]) != set(data["content"][round_id]["options"]):
+            raise ValueError(f"English product content must cover every option: {round_id}")
+    data["content"] = product["content"]
+    data["achievements"] = product["achievements"]
+    for rank in data["ranks"]:
+        rank["finalDescription"] = product["finalDescriptions"][rank["finalId"]]
     (generated / "game-data.json").write_text(
-        json.dumps(build_game_data(), ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+        json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
     (frontend / "public").mkdir(exist_ok=True)

@@ -1,0 +1,43 @@
+{
+  "id": "blackout-milano",
+  "name": "Blackout Milano - Golden 500",
+  "version": "1.0.0",
+  "description": "Protect Milan's essential services through five single-player Fabric architecture decisions. Explore prepared synthetic evidence, fifteen reference architectures and hypothetical compute/storage trade-offs.",
+  "type": "mission",
+  "workloads": ["RTI", "DE", "DF"],
+  "difficulty": 2,
+  "duration_minutes": 45,
+  "icon": "⚡",
+  "tags": ["single-player", "fabric-app", "kql", "architecture", "resilience"],
+  "prerequisites": {
+    "fabric_capacity": "Active Fabric capacity",
+    "fabric_apps": "Fabric Apps must be available in the target tenant",
+    "skills": ["Basic Microsoft Fabric concepts"]
+  },
+  "learning_objectives": [
+    "Balance raw retention, timestamp normalization and deduplication",
+    "Check signal freshness and independent origins",
+    "Respect recovery dependencies",
+    "Compare energy-allocation objectives without confusing energy with CU",
+    "Separate alert thresholds, reversible actions and human approval"
+  ],
+  "items": [
+    {"type": "AppBackend", "name": "BlackoutMilano"},
+    {"type": "Eventhouse", "name": "MilanoGrid_EH"},
+    {"type": "KQLDatabase", "name": "GridOperations", "parent": "MilanoGrid_EH"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Evidence_PreVote"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Evidence"},
+    {"type": "KQLDashboard", "name": "ControlRoom_SignalWatch_PreVote"},
+    {"type": "KQLDashboard", "name": "ControlRoom_SignalWatch"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Golden_Recovery_PreVote"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Golden_Recovery_PostVote"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Golden_Action_PreVote"},
+    {"type": "KQLQueryset", "name": "ControlRoom_Golden_Action_PostVote"},
+    {"type": "Notebook", "name": "BlackoutMilano_Instructions"}
+  ],
+  "runtime": {
+    "mode": "prepared-synthetic-evidence",
+    "starts_background_workloads": false,
+    "app_bundle": "release/app.zip"
+  }
+}

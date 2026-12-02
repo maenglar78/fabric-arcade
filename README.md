@@ -42,6 +42,7 @@ Instead of boring technical tutorials, you learn by building:
 
 | Game | You Learn | Workloads |
 |------|-----------|-----------|
+| ⚡ **Blackout Milano — Golden 500** | Five architecture decisions, prepared KQL evidence and hypothetical compute/storage trade-offs | RTI, DE, DF |
 | 🏎️ **Fabric Racing Game** | Custom Endpoints, JSON mapping, streaming dashboards | RTI |
 | 🏛️ **Calc Groups Cathedral** | Calculation Groups on Direct Lake semantic models | PBI |
 | 🏙️ **City Builder** | Warehouse modeling & medallion analytics | DW, DE |
@@ -90,6 +91,7 @@ arcade.install("fabric-racing-game", workspace_id="your-workspace-guid")
 
 | Game | Type | Difficulty | Duration | Status |
 |------|------|------------|----------|--------|
+| ⚡ Blackout Milano — Golden 500 | Mission | ⭐⭐ | 45 min | ✅ Available |
 | 🏎️ Fabric Racing Game | Mission | ⭐⭐ | 30 min | ✅ Available |
 | 🏛️ Calc Groups Cathedral | Puzzle | ⭐⭐⭐ | 60 min | ✅ Available |
 | 🏙️ City Builder | Mission | ⭐⭐⭐ | 50 min | ✅ Available |
@@ -109,6 +111,20 @@ arcade.install("fabric-racing-game", workspace_id="your-workspace-guid")
 - **DS** = Data Science (ML Models, Predictions)
 - **DF** = Data Factory (Pipelines, Dataflows)
 - **PBI** = Power BI (Reports, Dashboards)
+
+### Blackout Milano — Golden 500
+
+Install the English single-player Fabric App, prepared evidence items and an
+instructions notebook in your own workspace:
+
+```python
+arcade.install("blackout-milano")
+```
+
+Requires `fabric-arcade>=0.7.0`, an active Fabric capacity
+and Fabric Apps availability in the target tenant. No simulation or background
+generator needs starting. See the [game guide](catalog/blackout-milano/README.md)
+for prerequisites, synthetic-data boundaries and resource usage.
 
 ---
 

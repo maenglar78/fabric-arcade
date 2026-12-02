@@ -48,6 +48,12 @@ ${rounds.map((round, index) => `## Poll ${index + 1} - ${round.title}
 
 ${round.scenario}
 
+### Stato narrativo
+
+**${round.storyTime} UTC** — ${round.storyState}
+
+**Cliffhanger:** ${round.cliffhanger}
+
 ### Requisiti espliciti prima del voto
 
 ${round.requirements.map(text => `- ${text}`).join('\n')}
@@ -66,7 +72,7 @@ ${round.options.map(option => `- **${option.id}.** ${option.label}`).join('\n')}
 
 ### Reveal (solo dopo il voto)
 
-${round.options.map(option => `- **${option.id} - ${option.points} punti:** ${option.explanation}`).join('\n')}
+${round.options.map(option => `- **${option.id} - ${option.points} punti:** ${option.explanation}\n  - Conseguenza nella storia: ${option.narrative}`).join('\n')}
 
 **Messaggio:** ${round.principle}
 
@@ -135,7 +141,11 @@ ${rounds.map((round, index) => `## ${String(15 + index * 6).padStart(2, '0')}:00
 
 **Item:** ${round.stack}.
 
+**${round.storyTime} UTC — stato incidente:** ${round.storyState}
+
 **Racconto:** ${round.scenario}
+
+**Cliffhanger:** ${round.cliffhanger}
 
 **Da mostrare prima del voto:**
 

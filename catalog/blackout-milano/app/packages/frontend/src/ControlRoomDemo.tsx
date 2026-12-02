@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type ButtonHTMLAttributes } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, Moon, Pause, Play, RotateCcw, Sun, Zap } from 'lucide-react';
+import { ArrowRight, ExternalLink, Moon, Pause, Play, RotateCcw, Sun, Zap } from 'lucide-react';
 import { useTheme } from './hooks/theme.context';
 import { MilanoSkyline } from './MilanoSkyline';
 import rounds from './control-room-rounds.json';
@@ -7,12 +7,19 @@ import manifest from './control-room-items.json';
 import { DecisionImpact } from './DecisionImpact';
 import type { OptionId, RoundId } from './game';
 
-type Phase = 'briefing' | 'evidence' | 'voting' | 'reveal' | 'explain' | 'summary';
+type Phase = 'briefing' | 'evidence' | 'voting' | 'reveal' | 'summary';
 interface EvidenceItem { label: string; url: string; status: string; note: string }
 type EvidenceRegistry = Record<string, EvidenceItem>;
 interface Decision { roundId: string; optionId: string; points: number }
 
 const participantUrl = 'https://vevox.app/#/m/139740079';
+const capacityComparisons: { roundId: RoundId; title: string; metric: string; workIndex: Record<OptionId, number> }[] = [
+  { roundId: 'round_1', title: 'Data Storm', metric: 'Conservazione + trasformazioni', workIndex: { A: 55, B: 100, C: 35 } },
+  { roundId: 'round_2', title: 'Phantom Blackout', metric: 'Righe e attributi letti', workIndex: { A: 100, B: 70, C: 45 } },
+  { roundId: 'round_3', title: 'Recovery Under Pressure', metric: 'Versioni, staging e rollback', workIndex: { A: 70, B: 100, C: 40 } },
+  { roundId: 'round_4', title: 'Freshness Check', metric: 'Refresh tentati', workIndex: { A: 100, B: 35, C: 50 } },
+  { roundId: 'boss', title: 'Ninety Seconds', metric: 'Pipeline avviate', workIndex: { A: 100, B: 20, C: 5 } },
+];
 const buttonClass = 'inline-flex items-center justify-center gap-200 rounded-xl border border-border bg-card px-400 py-300 text-400 font-semibold transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40';
 
 function Action({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -35,7 +42,6 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
   const [phase, setPhase] = useState<Phase>('briefing');
   const [roundIndex, setRoundIndex] = useState(0);
   const [decisions, setDecisions] = useState<Decision[]>([]);
-  const [explanation, setExplanation] = useState('');
   const [remaining, setRemaining] = useState(60);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [resetArmed, setResetArmed] = useState(false);
@@ -44,9 +50,8 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
   const item = evidence[round.id];
   const ready = isVerifiedEvidence(item);
   const result = decisions.find(decision => decision.roundId === round.id);
-  const activeOption = round.options.find(option => option.id === explanation);
   const score = decisions.reduce((total, decision) => total + decision.points, 0);
-  const page = phase === 'explain' || phase === 'briefing' || phase === 'summary' ? phase : 'control';
+  const page = phase === 'briefing' || phase === 'summary' ? phase : 'control';
   const clock = `${Math.floor(remaining / 60).toString().padStart(2, '0')}:${(remaining % 60).toString().padStart(2, '0')}`;
 
   useLayoutEffect(() => {
@@ -86,7 +91,6 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
     if (!option) throw new Error('Risposta non presente nel round.');
     pause();
     setDecisions(previous => [...previous, { roundId: round.id, optionId, points: option.points }]);
-    setExplanation(optionId);
     setPhase('reveal');
   }
 
@@ -95,7 +99,6 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
     pause();
     setRoundIndex(0);
     setDecisions([]);
-    setExplanation('');
     setRemaining(60);
     setResetArmed(false);
     setPhase('briefing');
@@ -105,7 +108,6 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
     if (!result) return;
     if (roundIndex === rounds.length - 1) { setPhase('summary'); return; }
     setRoundIndex(index => index + 1);
-    setExplanation('');
     setRemaining(60);
     setPhase('evidence');
   }
@@ -141,9 +143,9 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
           <a className={buttonClass} href={participantUrl} target="_blank" rel="noopener noreferrer">Vevox · 139-740-079<ExternalLink aria-hidden className="icon-size-300" /></a>
         </div>
         <details className="rounded-xl border bg-card p-400">
-          <summary className="cursor-pointer text-300 text-muted-foreground">Edizione precedente e Golden 500</summary>
-          <p className="my-400 text-300">La precedente simulazione con energia, architetture e profili CU rimane separata. Il nuovo round Power BI non riutilizza il significato della vecchia allocazione energetica.</p>
-          <Action onClick={onLegacy}>Apri edizione precedente</Action>
+          <summary className="cursor-pointer text-300 text-muted-foreground">Percorso Golden 500</summary>
+          <p className="my-400 text-300">Questa è la versione Evidence-Led conservata come backup. Il percorso Golden 500 è ora l'esperienza principale dell'app.</p>
+          <Action onClick={onLegacy}>Torna a Golden 500</Action>
         </details>
       </> : phase === 'summary' ? <section className="space-y-500 rounded-3xl border bg-card p-600 lg:p-800" aria-label="Riepilogo missione">
         <h1 className="font-heading text-hero-900 font-bold leading-hero-900">Missione completata</h1>
@@ -152,6 +154,18 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
           const decision = decisions.find(candidate => candidate.roundId === entry.id);
           return <li key={entry.id} className="rounded-xl border p-400"><h2 className="font-heading text-500 font-semibold">{index + 1}. {entry.title} · {decision?.optionId} · {decision?.points} punti</h2><p className="mt-300 text-400 leading-400">{entry.principle}</p></li>;
         })}</ol>
+        <section className="space-y-400 rounded-2xl border border-primary/40 bg-primary/10 p-500" aria-label="Confronto capacità finale">
+          <h2 className="font-heading text-600 font-semibold">Impatto sulla capacità: cosa è cambiato</h2>
+          <p className="text-300 leading-300 text-muted-foreground">L'indice è relativo al campione di ciascun round e non rappresenta CU misurati. 100 è la scelta più impegnativa di quel confronto; il consumo reale va letto in Fabric Capacity Metrics.</p>
+          <div className="grid gap-300 md:grid-cols-2 xl:grid-cols-5">{capacityComparisons.map(comparison => <article key={comparison.roundId} className="rounded-xl border bg-card p-400">
+            <h3 className="font-heading text-400 font-semibold">{comparison.title}</h3>
+            <div className="mt-300 grid grid-cols-3 gap-200">{rounds.find(round => round.id === comparison.roundId)?.options.map(option => <div key={option.id} className="rounded-lg border p-200 text-center">
+              <p className="font-numeric font-bold text-primary">{option.id}</p>
+              <p className="font-numeric text-500">{comparison.workIndex[option.id as OptionId]}</p>
+            </div>)}</div>
+            <p className="mt-300 text-300 text-muted-foreground">{comparison.metric}</p>
+          </article>)}</div>
+        </section>
         <p className="text-300 text-muted-foreground">Confronto didattico completato. Nessun workload è stato eseguito o riconfigurato dalle risposte.</p>
       </section> : <>
         <ol aria-label="Avanzamento dei round" className="grid grid-cols-5 gap-200">
@@ -161,9 +175,14 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
         </ol>
         <section className="grid gap-400 lg:grid-cols-[2fr_1fr]">
           <div className="rounded-3xl border bg-card p-600">
-            <p className="mb-300 text-300 font-semibold text-primary">{round.stack}</p>
+            <div className="mb-400 flex flex-wrap items-center gap-300">
+              <span className="rounded-full border border-primary/40 bg-primary/10 px-400 py-200 font-numeric text-300 font-bold text-primary">{round.storyTime} UTC</span>
+              <span className="text-300 font-semibold text-primary">{round.stack}</span>
+            </div>
             <h1 className="font-heading text-hero-800 font-bold leading-hero-800">{round.title}</h1>
+            <p className="mt-400 border-l-4 border-primary pl-400 text-400 font-semibold leading-400">{round.storyState}</p>
             <p className="mt-400 text-500 leading-500">{round.scenario}</p>
+            <p className="mt-400 rounded-xl bg-muted/60 p-400 text-400 italic text-muted-foreground">{round.cliffhanger}</p>
           </div>
           <aside className="space-y-400 rounded-3xl border border-primary/30 bg-primary/10 p-600" aria-label="Regia e punteggio">
             <p className="text-300 font-semibold">VOTO · 60 SECONDI</p>
@@ -176,25 +195,10 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
             {phase === 'voting' && remaining === 0 && <p role="status">Tempo terminato. Chiudi il poll in Vevox e applica la maggioranza.</p>}
           </aside>
         </section>
-        {phase === 'explain' ? <section className="space-y-500" aria-label="Spiegazione tecnica">
-          <Action onClick={() => setPhase('reveal')}><ArrowLeft aria-hidden className="icon-size-300" />Torna alla Control Room</Action>
-          <h2 className="font-heading text-600 font-semibold">{round.principle}</h2>
-          <div className="flex flex-wrap gap-300">{round.options.map(option => <Action key={option.id} aria-pressed={explanation === option.id} onClick={() => setExplanation(option.id)}>Risposta {option.id} · {option.points} punti</Action>)}</div>
-          {activeOption && <article className="space-y-400 rounded-2xl border bg-card p-600"><h3 className="font-heading text-500 font-semibold">{activeOption.id}. {activeOption.label}</h3><p className="text-500 leading-500">{activeOption.explanation}</p></article>}
-          {activeOption && <DecisionImpact
-            roundId={round.id as RoundId}
-            requirements={round.requirements}
-            options={round.options}
-            selectedOption={activeOption.id as OptionId}
-            showArchitecture
-          />}
-          <EvidenceLink item={item} onOpen={pause} />
-          <p className="rounded-xl border bg-card p-400 text-300 leading-300">{round.boundary}</p>
-          <ul className="space-y-300">{round.sources.map(source => <li key={source.url} className="break-words text-300 text-muted-foreground">Source: official - <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline">{source.url}</a> - supports: {source.supports}</li>)}</ul>
-        </section> : <>
+        <>
           <section className="grid gap-400 lg:grid-cols-2" aria-label="Evidenze prima del voto">
             <div className="space-y-400 rounded-2xl border bg-card p-600"><h2 className="font-heading text-500 font-semibold">Requisiti della decisione</h2><ul className="list-disc space-y-300 pl-500">{round.requirements.map(text => <li key={text} className="text-400 leading-400">{text}</li>)}</ul></div>
-            <div className="space-y-400 rounded-2xl border bg-card p-600"><h2 className="font-heading text-500 font-semibold">Cosa leggere in Fabric</h2><ol className="list-decimal space-y-300 pl-500">{round.observe.map(text => <li key={text} className="text-400 leading-400">{text}</li>)}</ol><EvidenceLink item={item} onOpen={pause} /><p className="text-300 text-muted-foreground">{ready ? item.note : 'Il voto rimane bloccato finché manca un item verificato.'} Apri in una nuova scheda; torna a questa scheda per votare.</p></div>
+            <div className="flex flex-col items-start justify-center space-y-400 rounded-2xl border bg-card p-600"><EvidenceLink item={item} onOpen={pause} /><p className="text-300 text-muted-foreground">{ready ? item.note : 'Il voto rimane bloccato finché manca un item verificato.'} Apri in una nuova scheda; torna a questa scheda per votare.</p></div>
           </section>
           <section className="space-y-400" aria-label="Decisione del pubblico">
             <div className="flex flex-wrap items-center justify-between gap-300"><h2 className="font-heading text-600 font-semibold">{round.question}</h2>
@@ -210,6 +214,7 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
           {result && <section className="space-y-400 rounded-2xl border border-primary/40 bg-primary/10 p-600" aria-label="Reveal">
             <p className="text-300 font-semibold text-primary">RISPOSTA {result.optionId} · +{result.points} PUNTI DIDATTICI</p>
             <h2 className="font-heading text-600 font-semibold">{round.principle}</h2>
+            <p className="rounded-xl border border-primary/30 bg-card p-400 text-400 font-semibold leading-400">{round.options.find(option => option.id === result.optionId)?.narrative}</p>
             <p className="text-500 leading-500">{round.options.find(option => option.id === result.optionId)?.explanation}</p>
             <DecisionImpact
               roundId={round.id as RoundId}
@@ -217,10 +222,9 @@ export function ControlRoomDemo({ onLegacy, evidence = manifest.items }: { onLeg
               options={round.options}
               selectedOption={result.optionId as OptionId}
             />
-            <div className="flex flex-wrap gap-300"><Action onClick={() => setPhase('explain')}><BookOpen aria-hidden className="icon-size-300" />Spiega in Fabric</Action>
-              <Action onClick={next}>{roundIndex === rounds.length - 1 ? 'Riepilogo missione' : 'Prossimo round'}<ArrowRight aria-hidden className="icon-size-300" /></Action></div>
+            <div className="flex flex-wrap gap-300"><Action onClick={next}>{roundIndex === rounds.length - 1 ? 'Riepilogo missione' : 'Prossimo round'}<ArrowRight aria-hidden className="icon-size-300" /></Action></div>
           </section>}
-        </>}
+        </>
       </>}
       <footer className="flex flex-wrap items-center justify-between gap-300 border-t pt-500">
         <a className="text-300 underline" href={participantUrl} target="_blank" rel="noopener noreferrer">Vevox · ID 139-740-079</a>
