@@ -121,7 +121,7 @@ instructions notebook in your own workspace:
 arcade.install("blackout-milano")
 ```
 
-Requires `fabric-arcade>=0.7.0`, an active Fabric capacity
+Requires `fabric-arcade>=0.7.2`, an active Fabric capacity
 and Fabric Apps availability in the target tenant. No simulation or background
 generator needs starting. See the [game guide](catalog/blackout-milano/README.md)
 for prerequisites, synthetic-data boundaries and resource usage.

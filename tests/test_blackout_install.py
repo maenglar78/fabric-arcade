@@ -236,10 +236,11 @@ def test_install_does_not_report_success_when_app_authentication_readback_is_unp
     assert "BlackoutMilano_Instructions" not in installer.remote
 
 
-def test_snapshot_comparison_keeps_duplicates_and_normalizes_timestamp_precision():
+@pytest.mark.parametrize("fraction", [".0000000", ".0", ".0000"])
+def test_snapshot_comparison_keeps_duplicates_and_normalizes_timestamp_precision(fraction):
     schema = "EventId:string,ReceivedTime:datetime"
     first = [["E1", "2026-11-11T09:03:21Z"]] * 2
-    second = [["E1", "2026-11-11T09:03:21.0000000Z"]] * 2
+    second = [["E1", f"2026-11-11T09:03:21{fraction}Z"]] * 2
     assert _snapshot_rows(first, schema) == _snapshot_rows(second, schema)
     assert _snapshot_rows(first, schema) != _snapshot_rows(second[:1], schema)
 

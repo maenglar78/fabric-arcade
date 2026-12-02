@@ -60,12 +60,14 @@ def _snapshot_rows(rows: list[list[Any]], schema: str) -> Counter[str]:
     for row in rows:
         if len(row) != len(columns):
             raise RuntimeError("The installed snapshot has an unexpected schema.")
-        values = [
-            datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
-            if kind == "datetime"
-            else value
-            for kind, value in zip(columns, row)
-        ]
+        values = []
+        for kind, value in zip(columns, row):
+            if kind == "datetime":
+                value = re.sub(
+                    r"\.(\d+)", lambda match: "." + match[1][:6].ljust(6, "0"), value,
+                )
+                value = datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
+            values.append(value)
         normalized.append(json.dumps(values, sort_keys=True))
     return Counter(normalized)
 

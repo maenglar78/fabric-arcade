@@ -9,7 +9,7 @@ Fabric reference architectures and their trade-offs.
 Open a notebook in the workspace where you want the game and run:
 
 ```python
-%pip install -q "fabric-arcade>=0.7.0"
+%pip install -q "fabric-arcade>=0.7.2"
 ```
 
 ```python
@@ -101,3 +101,7 @@ Run these commands from the repository root. The release includes the built
 app and evidence, not the npm tree, development deployment state or event-only
 materials. Never publish until a fresh-workspace notebook installation and the
 authenticated deployed game have both been verified.
+
+Release JSON uses LF line endings so checksums remain valid across Windows and
+Linux checkouts. Validate a wheel exported from the staged Git tree as well as
+the downloaded published wheel before closing a release.

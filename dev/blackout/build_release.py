@@ -42,6 +42,8 @@ def build_release() -> None:
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, path.read_bytes())
     (RELEASE / "app.zip").write_bytes(output.getvalue())
+    evidence = RELEASE / "evidence.json"
+    evidence.write_bytes(evidence.read_text(encoding="utf-8").encode("utf-8"))
     sdk = json.loads(
         (GAME / "app" / "node_modules" / "@microsoft" / "rayfin-cli" / "package.json")
         .read_text(encoding="utf-8"),
@@ -54,8 +56,8 @@ def build_release() -> None:
             for name in ("app.zip", "evidence.json")
         },
     }
-    (RELEASE / "bundle.json").write_text(
-        json.dumps(metadata, indent=2) + "\n", encoding="utf-8",
+    (RELEASE / "bundle.json").write_bytes(
+        (json.dumps(metadata, indent=2) + "\n").encode("utf-8"),
     )
     print(f"Packaged Golden 500: {(RELEASE / 'app.zip').stat().st_size:,} bytes")
 
