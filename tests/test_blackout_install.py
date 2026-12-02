@@ -167,6 +167,43 @@ def test_repeat_install_accepts_fabric_default_database_named_like_its_eventhous
     assert len(installer.remote) == 13
 
 
+@pytest.mark.parametrize(
+    ("query", "status", "failures", "expected_calls", "succeeds"),
+    [
+        ("events | count", 520, 2, 3, True),
+        ("events | count", 520, 4, 4, False),
+        (".set events <| datatable(value:int)[1]", 520, 1, 1, False),
+        ("events | count", 403, 1, 1, False),
+    ],
+)
+def test_kql_retries_only_transient_reads_and_surfaces_failure(
+    assets, monkeypatch, capsys, query, status, failures, expected_calls, succeeds,
+):
+    installer = BlackoutInstaller(WORKSPACE, lambda resource: "test-token", assets)
+    calls = []
+    delays = []
+    response = requests.Response()
+    response.status_code = status
+
+    def request(method, url, body):
+        calls.append((method, url, body))
+        if len(calls) <= failures:
+            response.raise_for_status()
+        return {"Tables": [{"Rows": [[1]]}]}
+
+    monkeypatch.setattr(installer, "request", request)
+    monkeypatch.setattr("fabric_arcade.blackout.time.sleep", delays.append)
+    if succeeds:
+        assert installer.kql(query) == {"Tables": [{"Rows": [[1]]}]}
+    else:
+        with pytest.raises(requests.HTTPError) as failure:
+            installer.kql(query)
+        assert failure.value.response.status_code == status
+    assert len(calls) == expected_calls
+    assert delays == [5 * 2**attempt for attempt in range(expected_calls - 1)]
+    assert capsys.readouterr().out.count("retrying the read-only query") == len(delays)
+
+
 def test_modified_owned_definition_is_not_overwritten(assets):
     installer = FakeInstaller(assets)
     installer.install()

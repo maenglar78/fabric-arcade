@@ -214,11 +214,27 @@ class BlackoutInstaller:
 
     def kql(self, query: str) -> dict[str, Any]:
         endpoint = "mgmt" if query.startswith(".") else "query"
-        result = self.request(
-            "POST",
-            f"{self.cluster}/v1/rest/{endpoint}",
-            {"db": DATABASE, "csl": query},
-        )
+        for attempt in range(4):
+            try:
+                result = self.request(
+                    "POST",
+                    f"{self.cluster}/v1/rest/{endpoint}",
+                    {"db": DATABASE, "csl": query},
+                )
+                break
+            except requests.HTTPError as error:
+                if (
+                    endpoint != "query"
+                    or error.response is None
+                    or error.response.status_code != 520
+                    or attempt == 3
+                ):
+                    raise
+                print(
+                    "  KQL returned HTTP 520; retrying the read-only query "
+                    f"(attempt {attempt + 2}/4)."
+                )
+                time.sleep(5 * 2**attempt)
         if not isinstance(result, dict):
             raise RuntimeError("KQL returned an invalid response.")
         return result

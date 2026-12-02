@@ -64,6 +64,10 @@ the game evidence is stored in **GridOperations**.
 
 Round 4 is explored in the app rather than a redundant report.
 
+Read-only evidence queries retry HTTP 520 failures up to four total attempts,
+with visible messages and bounded delays. Persistent errors stop installation;
+item creation and data writes are never automatically replayed.
+
 ## Simulation boundaries and resource usage
 
 Hosting, database items, tables and query execution are real. The fixed
