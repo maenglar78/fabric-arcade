@@ -35,6 +35,30 @@ checks the owned evidence and refuses to replace data or definitions you edited.
 Do not blindly repeat an installation after an ambiguous API failure: inspect
 the reported operation and existing items first.
 
+### If Fabric Apps is disabled or access is denied
+
+Starting with `fabric-arcade>=0.7.3`, after checking name conflicts and existing
+evidence for edits, the installer creates or reuses the app and
+verifies its protected deployment **before** creating or changing evidence items.
+If that step fails, installation stops with the Fabric response, HTTP status and
+available request/operation details, plus these checks:
+
+- Ask a Fabric administrator to review **Admin portal > Tenant settings >
+  Fabric Apps**, including the security groups allowed to use it.
+- If enabled for your user, check workspace item-creation permissions and the
+  app's **Write** permission. HTTP 403 alone does not establish a disabled policy.
+- Authentication failures require sign-in/token checks; missing endpoints or
+  items require availability/access checks. The original error remains attached.
+
+The installer never enables tenant settings, changes permissions or deletes
+items automatically. If app creation was accepted before a later failure, the
+owned app can remain; inspect it before resuming. Evidence from previous attempts
+is left untouched when the app step fails.
+
+Source: official - https://learn.microsoft.com/en-us/fabric/apps/overview#tenant-admin-settings - supports: an administrator enables Fabric Apps for the organization or selected security groups.
+
+Source: official - https://learn.microsoft.com/en-us/fabric/apps/overview#item-permissions - supports: app modification requires Write permission.
+
 ## Your mission
 
 | Round | Decision |

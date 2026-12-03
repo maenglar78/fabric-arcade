@@ -241,6 +241,29 @@ class BlackoutInstaller:
             raise RuntimeError("KQL returned an invalid response.")
         return result
 
+    def load_database(self, item_id: str) -> None:
+        details = self.request("GET", f"{self.root}/kqlDatabases/{item_id}")
+        cluster = details["properties"]["queryServiceUri"].rstrip("/")
+        parsed = urlparse(cluster)
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or not parsed.hostname.endswith(".kusto.fabric.microsoft.com")
+        ):
+            raise RuntimeError("The KQL database returned an unsupported query endpoint.")
+        self.cluster = cluster
+
+    def verify_snapshot(self, table: dict[str, Any]) -> None:
+        name = table["name"]
+        columns = ", ".join(column.split(":")[0] for column in table["schema"].split(","))
+        actual = _rows(self.kql(f"{name} | project {columns}"))
+        if _snapshot_rows(actual, table["schema"]) != _snapshot_rows(
+            table["rows"], table["schema"],
+        ):
+            raise RuntimeError(
+                f"Snapshot '{name}' differs from the release. Existing data was not replaced."
+            )
+
     def install(self) -> dict[str, Any]:
         metadata = json.loads((self.assets / "bundle.json").read_text(encoding="utf-8"))
         app_zip = (self.assets / "app.zip").read_bytes()
@@ -272,6 +295,63 @@ class BlackoutInstaller:
                 raise RuntimeError(
                     f"Name conflict: '{name}' is not an owned {kind}. No items changed."
                 )
+        existing_database = self.items.get((DATABASE, "KQLDatabase"))
+        if existing_database:
+            self.load_database(existing_database["id"])
+            existing_tables = {row[0] for row in _rows(self.kql(".show tables"))}
+            for table in evidence["tables"]:
+                if table["name"] in existing_tables:
+                    self.verify_snapshot(table)
+            for query in evidence["querysets"]:
+                item = self.items.get((query["name"], query.get("type", "KQLQueryset")))
+                if item:
+                    self.verify_definition(
+                        item["id"], self.evidence_definition(query, existing_database["id"]),
+                    )
+        try:
+            app, _ = self.ensure_item(APP_NAME, "AppBackend")
+            hosting_url = self.deploy_app(app["id"], app_zip, metadata["sdk_version"])
+        except (requests.RequestException, RuntimeError, TimeoutError) as error:
+            response = error.response if isinstance(error, requests.HTTPError) else None
+            status = response.status_code if response is not None else None
+            if status == 401:
+                guidance = "Fabric rejected authentication. Sign in again and check token access."
+            elif status == 403:
+                guidance = (
+                    "Fabric denied access. HTTP 403 does not by itself confirm that Fabric Apps "
+                    "is disabled: tenant policy and insufficient permissions are different causes."
+                )
+            elif status == 404:
+                guidance = (
+                    "Fabric could not find the app item or management endpoint. "
+                    "Check Fabric Apps availability and access to the target item."
+                )
+            else:
+                guidance = (
+                    "Fabric App creation or deployment did not complete. "
+                    "Inspect the service response or provisioning operation before retrying."
+                )
+            details = str(error)
+            if response is not None:
+                request_id = response.headers.get("requestId") or response.headers.get(
+                    "x-ms-request-id", "",
+                )
+                details = (
+                    f"HTTP {status}; request ID: {request_id or 'not supplied in headers'}; "
+                    f"Fabric response: {response.text[:4000]}"
+                )
+            raise RuntimeError(
+                f"Blackout Milano installation stopped at the Fabric App step. {guidance}\n"
+                "Fabric Apps is required. Ask a Fabric administrator to check Admin portal > "
+                "Tenant settings > Fabric Apps, including whether your security group is enabled. "
+                "If enabled, check workspace item-creation permissions and app Write permission. "
+                "The installer does not change tenant settings or permissions.\n"
+                "No evidence items were created or changed by this installation attempt. "
+                "An owned BlackoutMilano app may remain if creation was accepted; inspect it "
+                "before retrying. Existing items were not automatically deleted.\n"
+                f"Details: {details}\n"
+                "Help: https://learn.microsoft.com/en-us/fabric/apps/overview#tenant-admin-settings"
+            ) from error
         eventhouse, _ = self.ensure_item("MilanoGrid_EH", "Eventhouse")
         database, _ = self.ensure_item(
             DATABASE,
@@ -281,15 +361,8 @@ class BlackoutInstaller:
                 "parentEventhouseItemId": eventhouse["id"],
             },
         )
-        details = self.request("GET", f"{self.root}/kqlDatabases/{database['id']}")
-        self.cluster = details["properties"]["queryServiceUri"].rstrip("/")
-        parsed = urlparse(self.cluster)
-        if (
-            parsed.scheme != "https"
-            or not parsed.hostname
-            or not parsed.hostname.endswith(".kusto.fabric.microsoft.com")
-        ):
-            raise RuntimeError("The KQL database returned an unsupported query endpoint.")
+        if not existing_database:
+            self.load_database(database["id"])
         existing_tables = {row[0] for row in _rows(self.kql(".show tables"))}
         for table in evidence["tables"]:
             name = table["name"]
@@ -297,14 +370,7 @@ class BlackoutInstaller:
                 raise ValueError("Invalid snapshot table name.")
             if name not in existing_tables:
                 self.kql(f".set {name} <|\n{_datatable(table)}")
-            columns = ", ".join(column.split(":")[0] for column in table["schema"].split(","))
-            actual = _rows(self.kql(f"{name} | project {columns}"))
-            if _snapshot_rows(actual, table["schema"]) != _snapshot_rows(
-                table["rows"], table["schema"]
-            ):
-                raise RuntimeError(
-                    f"Snapshot '{name}' differs from the release. Existing data was not replaced."
-                )
+            self.verify_snapshot(table)
         for query in evidence["querysets"]:
             definition = self.evidence_definition(query, database["id"])
             item, created = self.ensure_item(
@@ -319,8 +385,6 @@ class BlackoutInstaller:
                 raise RuntimeError(
                     f"Evidence query '{query['name']}' returned an unexpected result."
                 )
-        app, _ = self.ensure_item(APP_NAME, "AppBackend")
-        hosting_url = self.deploy_app(app["id"], app_zip, metadata["sdk_version"])
         notebook = self.instructions(evidence, hosting_url)
         definition = {"format": "ipynb", "parts": [_part("notebook-content.ipynb", notebook)]}
         instructions, created = self.ensure_item(

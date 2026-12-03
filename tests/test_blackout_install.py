@@ -145,6 +145,143 @@ def test_fresh_install_and_repeat_bind_all_items_to_target_without_starting_jobs
     assert "not the\nresult of an action executed by your choice" in text
 
 
+@pytest.mark.parametrize(
+    ("status", "payload", "hint", "detail"),
+    [
+        (403, {"errorCode": "Forbidden", "message": "Fabric Apps is disabled for this tenant.",
+               "requestId": "policy-request"}, "Tenant settings > Fabric Apps",
+         "Fabric Apps is disabled for this tenant."),
+        (403, {"error": {"code": "Forbidden", "message": "Insufficient item permissions."}},
+         "does not by itself confirm", "Insufficient item permissions."),
+        (401, {"errorCode": "Unauthorized", "message": "Token expired."},
+         "Sign in again", "Token expired."),
+        (404, {"errorCode": "NotFound", "message": "Endpoint not found."},
+         "availability", "Endpoint not found."),
+        (503, None, "service", "Temporarily unavailable"),
+    ],
+)
+def test_app_rejection_stops_before_evidence_and_explains_fabric_response(
+    assets, capsys, status, payload, hint, detail,
+):
+    class RejectedAppInstaller(FakeInstaller):
+        def request(self, method, url, body=None, **kwargs):
+            if method == "POST" and url == self.root + "/items" and body["type"] == "AppBackend":
+                self.calls.append((method, url, body))
+                response = requests.Response()
+                response.status_code = status
+                response.headers["requestId"] = "support-request"
+                response._content = (
+                    json.dumps(payload).encode() if payload is not None
+                    else b"Temporarily unavailable"
+                )
+                response.raise_for_status()
+            return super().request(method, url, body, **kwargs)
+
+    installer = RejectedAppInstaller(assets)
+    with pytest.raises(RuntimeError) as failure:
+        installer.install()
+    message = str(failure.value)
+    assert "Fabric App" in message
+    assert f"HTTP {status}" in message
+    assert hint in message and detail in message
+    assert "support-request" in message or "policy-request" in message
+    assert "No evidence items were created or changed" in message
+    assert isinstance(failure.value.__cause__, requests.HTTPError)
+    assert installer.remote == {}
+    writes = [(method, body["type"]) for method, url, body in installer.calls
+              if method == "POST" and url == installer.root + "/items"]
+    assert writes == [("POST", "AppBackend")]
+    assert "Blackout Milano is ready" not in capsys.readouterr().out
+
+
+def test_app_deployment_rejection_leaves_only_owned_app_and_can_resume(assets):
+    class RejectedDeploymentInstaller(FakeInstaller):
+        reject = True
+
+        def request(self, method, url, body=None, **kwargs):
+            if self.reject and url.endswith("/projectRuntimeSettings"):
+                response = requests.Response()
+                response.status_code = 403
+                response._content = b'{"errorCode":"Forbidden","message":"Deployment denied."}'
+                response.raise_for_status()
+            return super().request(method, url, body, **kwargs)
+
+    installer = RejectedDeploymentInstaller(assets)
+    with pytest.raises(RuntimeError, match="Deployment denied") as failure:
+        installer.install()
+    assert "may remain" in str(failure.value)
+    assert set(installer.remote) == {"BlackoutMilano"}
+    installer.reject = False
+    installed = installer.install()
+    assert installed["items"]["BlackoutMilano"] == APP
+    app_creates = [body for method, url, body in installer.calls
+                   if method == "POST" and url.endswith("/items")
+                   and body["type"] == "AppBackend"]
+    assert len(app_creates) == 1
+
+
+def test_app_async_rejection_preserves_operation_and_stops_before_evidence(assets, monkeypatch):
+    operation = str(uuid4())
+    calls = []
+
+    def send(method, url, **kwargs):
+        calls.append((method, url))
+        response = requests.Response()
+        if method == "POST":
+            response.status_code = 202
+            response.headers["x-ms-operation-id"] = operation
+            response._content = b""
+        else:
+            response.status_code = 200
+            response._content = json.dumps({
+                "status": "Failed",
+                "error": {"errorCode": "Forbidden",
+                          "message": "Fabric Apps is disabled for this tenant."},
+            }).encode()
+        return response
+
+    class AsyncRejectedInstaller(FakeInstaller):
+        def request(self, method, url, body=None, **kwargs):
+            if url.startswith(f"{API}/operations/") or (
+                method == "POST" and url == self.root + "/items" and body["type"] == "AppBackend"
+            ):
+                return BlackoutInstaller.request(self, method, url, body, **kwargs)
+            return super().request(method, url, body, **kwargs)
+
+    monkeypatch.setattr(requests, "request", send)
+    monkeypatch.setattr("fabric_arcade.blackout.time.sleep", lambda _: None)
+    installer = AsyncRejectedInstaller(assets)
+    with pytest.raises(RuntimeError) as failure:
+        installer.install()
+    message = str(failure.value)
+    assert operation in message
+    assert "Fabric Apps is disabled for this tenant." in message
+    assert "Tenant settings > Fabric Apps" in message
+    assert "No evidence items were created or changed" in message
+    assert installer.remote == {}
+    assert calls == [
+        ("POST", installer.root + "/items"),
+        ("GET", f"{API}/operations/{operation}"),
+    ]
+
+
+def test_modified_snapshot_stops_before_redeploying_existing_app(assets, monkeypatch):
+    installer = FakeInstaller(assets)
+    installer.install()
+    uploads = len(installer.uploads)
+    request = installer.request
+
+    def changed_snapshot(method, url, body=None, **kwargs):
+        if url.startswith(CLUSTER) and " | project" in body["csl"]:
+            return {"Tables": [{"Rows": []}]}
+        return request(method, url, body, **kwargs)
+
+    monkeypatch.setattr(installer, "request", changed_snapshot)
+    with pytest.raises(RuntimeError, match="differs from the release"):
+        installer.install()
+    assert len(installer.uploads) == uploads
+
+
 def test_conflicting_user_item_stops_before_any_write(assets):
     installer = FakeInstaller(assets)
     installer.remote["MilanoGrid_EH"] = {
